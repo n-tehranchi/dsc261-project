@@ -1,0 +1,103 @@
+name: Run on Legion
+
+# Teammates: Actions tab -> "Run on Legion" -> Run workflow.
+# The job runs on Natalie's Legion laptop (self-hosted runner in WSL),
+# calls the local Ollama, and commits results back into this repo.
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "What to run"
+        type: choice
+        options: [pilot, pull_trials]
+        default: pilot
+      model:
+        description: "Ollama model (pilot only)"
+        type: choice
+        options: ["llama3.1:8b", "qwen2.5:7b"]
+        default: "llama3.1:8b"
+      mode:
+        description: "aggregate = predict percentages; individual = generate patient rows (slow)"
+        type: choice
+        options: [aggregate, individual]
+        default: aggregate
+      seeds:
+        description: "Number of seeds per trial"
+        default: "5"
+      limit:
+        description: "Only the first N sampled trials (blank = all 20)"
+        default: ""
+
+permissions:
+  contents: write
+
+# One GPU, so runs queue instead of competing
+concurrency:
+  group: legion-gpu
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: [self-hosted, linux, legion]
+    timeout-minutes: 360
+    env:
+      OLLAMA_URL: http://localhost:11434
+      TASK: ${{ inputs.task }}
+      MODEL: ${{ inputs.model }}
+      MODE: ${{ inputs.mode }}
+      SEEDS: ${{ inputs.seeds }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate inputs
+        run: |
+          [[ "$SEEDS" =~ ^[0-9]+$ ]] && [ "$SEEDS" -ge 1 ] && [ "$SEEDS" -le 50 ] \
+            || { echo "::error::seeds must be a whole number from 1 to 50"; exit 1; }
+          [ -z "$LIMIT" ] || [[ "$LIMIT" =~ ^[0-9]+$ ]] \
+            || { echo "::error::limit must be blank or a whole number"; exit 1; }
+
+      - name: Set up Python
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r requirements.txt
+
+      - name: Check Ollama is running on the Legion
+        run: |
+          curl -sf "$OLLAMA_URL/api/tags" > /dev/null \
+            || { echo "::error::Ollama is not reachable. Ask Natalie to check the Legion is on and Ollama is open."; exit 1; }
+
+      - name: Pull trial data
+        if: inputs.task == 'pull_trials'
+        run: .venv/bin/python pull_trials.py
+
+      - name: Download model if missing
+        if: inputs.task == 'pilot'
+        run: |
+          curl -sf "$OLLAMA_URL/api/pull" -d "{\"model\": \"$MODEL\", \"stream\": false}" > /dev/null
+
+      - name: Run pilot
+        if: inputs.task == 'pilot'
+        run: |
+          [ -f qualifying_trials.csv ] && [ -f sample_20_nct_ids.txt ] \
+            || { echo "::error::No trial data in the repo yet. Run the workflow with task = pull_trials first."; exit 1; }
+          ARGS=(--model "$MODEL" --mode "$MODE" --seeds "$SEEDS" --out results)
+          [ -n "$LIMIT" ] && ARGS+=(--limit "$LIMIT")
+          .venv/bin/python pilot.py "${ARGS[@]}" | tee run_log.txt
+          {
+            echo "### Pilot: $MODEL ($MODE), $SEEDS seeds"
+            echo '```'
+            sed -n '/^Parsed/,$p' run_log.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit results to the repo
+        run: |
+          git config user.name "legion-runner"
+          git config user.email "legion-runner@users.noreply.github.com"
+          git add -A results/ qualifying_trials.csv sample_20_nct_ids.txt funnel.csv 2>/dev/null || true
+          if git diff --cached --quiet; then echo "No new results to commit"; exit 0; fi
+          git commit -m "Results: $TASK ${MODEL:+$MODEL $MODE} (run #${{ github.run_number }} by ${{ github.actor }})"
+          git pull --rebase
+          git push
