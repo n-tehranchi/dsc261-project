@@ -37,6 +37,11 @@ concurrency:
   group: legion-gpu
   cancel-in-progress: false
 
+# Explicit bash gives -eo pipefail, so a failing script isn't hidden by `| tee`
+defaults:
+  run:
+    shell: bash
+
 jobs:
   run:
     runs-on: [self-hosted, linux, legion]
@@ -84,7 +89,7 @@ jobs:
             || { echo "::error::No trial data in the repo yet. Run the workflow with task = pull_trials first."; exit 1; }
           ARGS=(--model "$MODEL" --mode "$MODE" --seeds "$SEEDS" --out results)
           [ -n "$LIMIT" ] && ARGS+=(--limit "$LIMIT")
-          .venv/bin/python pilot.py "${ARGS[@]}" | tee run_log.txt
+          .venv/bin/python -u pilot.py "${ARGS[@]}" | tee run_log.txt
           {
             echo "### Pilot: $MODEL ($MODE), $SEEDS seeds"
             echo '```'
@@ -96,8 +101,13 @@ jobs:
         run: |
           git config user.name "legion-runner"
           git config user.email "legion-runner@users.noreply.github.com"
-          git add -A results/ qualifying_trials.csv sample_20_nct_ids.txt funnel.csv 2>/dev/null || true
+          # git add fails on the whole list if any path is missing, so add only those that exist
+          for p in results qualifying_trials.csv sample_20_nct_ids.txt funnel.csv; do
+            [ -e "$p" ] && git add -A -- "$p"
+          done
           if git diff --cached --quiet; then echo "No new results to commit"; exit 0; fi
-          git commit -m "Results: $TASK ${MODEL:+$MODEL $MODE} (run #${{ github.run_number }} by ${{ github.actor }})"
+          DESC="$TASK"
+          [ "$TASK" = pilot ] && DESC="$TASK $MODEL $MODE"
+          git commit -m "Results: $DESC (run #${{ github.run_number }} by ${{ github.actor }})"
           git pull --rebase
           git push
