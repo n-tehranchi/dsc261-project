@@ -1,8 +1,8 @@
 metric,llm_mean_signed,llm_mean_abs,baseline_mean_abs,llm_seed_sd,llm_mean_abs_pre_cutoff,llm_mean_abs_post_cutoff
-err_age,-39.28,43.18,15.25,,43.18,
-err_female,2.89,2.89,4.55,,2.89,
-err_white,-10.16,10.16,15.68,,10.16,
-err_black,2.39,6.2,7.4,,6.2,
-err_asian,-1.79,1.79,18.44,,1.79,
-err_other,9.55,9.55,0.55,,9.55,
-race_tvd,,13.85,21.03,,13.85,
+err_age,-6.33,8.11,22.74,1.21,8.54,0.06
+err_female,11.65,13.22,13.58,4.96,13.89,0.54
+err_white,-8.99,21.93,25.11,6.5,22.14,17.91
+err_black,5.29,8.27,6.23,3.09,8.33,7.07
+err_asian,-5.01,17.13,25.75,3.82,16.47,29.58
+err_other,8.72,9.08,1.46,3.96,9.31,4.6
+race_tvd,,28.66,29.27,6.12,28.61,29.58
