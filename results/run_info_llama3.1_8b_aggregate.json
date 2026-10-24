@@ -1,0 +1,16 @@
+{
+  "model": "llama3.1:8b",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "mode": "aggregate",
+  "seeds": [
+    1
+  ],
+  "temperature": 0.7,
+  "num_ctx": 8192,
+  "ollama_url": "http://localhost:11434",
+  "started": "2026-10-23T17:32:41",
+  "trials": [
+    "NCT04303780",
+    "NCT00354835"
+  ]
+}

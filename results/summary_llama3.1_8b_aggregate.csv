@@ -1,0 +1,8 @@
+metric,llm_mean_signed,llm_mean_abs,baseline_mean_abs,llm_seed_sd,llm_mean_abs_pre_cutoff,llm_mean_abs_post_cutoff
+err_age,-39.28,43.18,15.25,,43.18,
+err_female,2.89,2.89,4.55,,2.89,
+err_white,-10.16,10.16,15.68,,10.16,
+err_black,2.39,6.2,7.4,,6.2,
+err_asian,-1.79,1.79,18.44,,1.79,
+err_other,9.55,9.55,0.55,,9.55,
+race_tvd,,13.85,21.03,,13.85,
