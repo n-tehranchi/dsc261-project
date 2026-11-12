@@ -34,7 +34,7 @@ permissions:
 
 # One GPU, so runs queue instead of competing
 concurrency:
-  group: legion-gpu
+  group: results-commit
   cancel-in-progress: false
 
 # Explicit bash gives -eo pipefail, so a failing script isn't hidden by `| tee`
@@ -109,5 +109,5 @@ jobs:
           DESC="$TASK"
           [ "$TASK" = pilot ] && DESC="$TASK $MODEL $MODE"
           git commit -m "Results: $DESC (run #${{ github.run_number }} by ${{ github.actor }})"
-          git pull --rebase
+          git pull --rebase -X theirs origin main
           git push
