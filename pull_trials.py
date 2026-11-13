@@ -13,6 +13,7 @@ Outputs: qualifying_trials.csv   one row per qualifying trial
 """
 import os
 import random
+import re
 import time
 
 import pandas as pd
@@ -26,7 +27,17 @@ ENROLL_MIN, ENROLL_MAX = 100, 500   # baseline N; cap keeps LLM output length ma
 MAX_UNKNOWN_RACE = 0.20             # drop trials where >20% of race is unknown
 N_SAMPLE = 20
 SEED = 261
-MODEL_CUTOFF = "2025-06-01"         # set to the earliest training cutoff of your 2 models
+MODEL_CUTOFF = "2024-01-01"         # set to prior to LLama training
+
+# The API's "cancer" search also returns non-cancer trials (e.g. arthritis, fibroids,
+# actinic keratosis), so conditions or title must name a cancer. Myeloproliferative
+# neoplasms count as cancers; benign tumors and precancers do not.
+CANCER_TERMS = re.compile(
+    r"cancer|carcinoma|neoplasm|tumou?r|lymphoma|leuka?emia|myeloma|sarcoma|melanoma"
+    r"|glioma|glioblastoma|blastoma|metasta|malignan|mesothelioma|myelodysplas"
+    r"|myelofibrosis|polycythemia vera|thrombocythemia|macroglobulinemia|carcinoid"
+    r"|thymoma|seminoma|germ cell", re.I)
+CANCER_ACRONYMS = re.compile(r"\b(NSCLC|SCLC|HCC|RCC|AML|ALL|CLL|CML|MDS|GIST)\b")
 
 # Where output files go. "." = current folder (in Colab that's /content, which is
 # wiped when the runtime disconnects). To keep files in Google Drive, first run:
@@ -116,6 +127,11 @@ def parse(study):
 
     if ps.get("designModule", {}).get("phases") != ["PHASE3"]:
         return None, "not strictly Phase 3 (e.g. Phase 2/3)"
+
+    text = " ".join(ps.get("conditionsModule", {}).get("conditions", [])
+                    + [ps.get("identificationModule", {}).get("briefTitle", "")])
+    if not (CANCER_TERMS.search(text) or CANCER_ACRONYMS.search(text)):
+        return None, "not a cancer condition"
 
     types = {i.get("type") for i in ps.get("armsInterventionsModule", {}).get("interventions", [])}
     if not types & {"DRUG", "BIOLOGICAL"}:
@@ -239,16 +255,18 @@ def main():
     if len(df):
         print(f"Post-cutoff (results posted on/after {MODEL_CUTOFF}): {int(df.post_cutoff.sum())}")
 
-    if len(df) >= N_SAMPLE:
-        sample = random.Random(SEED).sample(sorted(df.nct_id), N_SAMPLE)
+    # Sample only trials with results posted on/after MODEL_CUTOFF
+    post = df[df.post_cutoff]
+    if len(post) >= N_SAMPLE:
+        sample = random.Random(SEED).sample(sorted(post.nct_id), N_SAMPLE)
         with open(os.path.join(OUTPUT_DIR, "sample_20_nct_ids.txt"), "w") as f:
             f.write("\n".join(sample) + "\n")
-        print(f"\nSampled {N_SAMPLE} trials (seed {SEED}) -> sample_20_nct_ids.txt")
+        print(f"\nSampled {N_SAMPLE} of {len(post)} post-cutoff trials (seed {SEED}) -> sample_20_nct_ids.txt")
         print(df[df.nct_id.isin(sample)][["nct_id", "n_baseline", "age_mean", "pct_female",
                                           "pct_white", "pct_black", "pct_asian",
                                           "pct_other", "pct_unknown"]].to_string(index=False))
     else:
-        print(f"\nOnly {len(df)} qualify; loosen ENROLL_MAX or MAX_UNKNOWN_RACE and re-run.")
+        print(f"\nOnly {len(post)} post-cutoff trials qualify; loosen ENROLL_MAX or MAX_UNKNOWN_RACE and re-run.")
     print(f"\nFiles saved in: {os.path.abspath(OUTPUT_DIR)}")
 
 
