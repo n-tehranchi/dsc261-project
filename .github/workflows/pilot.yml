@@ -25,6 +25,11 @@ on:
       seeds:
         description: "Number of seeds per trial (pilot only)"
         default: "5"
+      prompt:
+        description: "Cohort prompt (cohort only): blind, conditioned, reworded, or all three"
+        type: choice
+        options: [all, blind, conditioned, reworded]
+        default: all
       seed:
         description: "Base seed (cohort only; batch i uses seed + i)"
         default: "1"
@@ -61,6 +66,7 @@ jobs:
       SEEDS: ${{ inputs.seeds }}
       LIMIT: ${{ inputs.limit }}
       SEED: ${{ inputs.seed }}
+      PROMPT: ${{ inputs.prompt }}
     steps:
       - uses: actions/checkout@v4
 
@@ -113,13 +119,13 @@ jobs:
           echo "Model parameters (ollama show $MODEL --parameters):"
           curl -sf "$OLLAMA_URL/api/show" -d "{\"model\": \"$MODEL\"}" \
             | python3 -c 'import json,sys; print(json.load(sys.stdin).get("parameters", "(none set)"))'
-          ARGS=(--model "$MODEL" --seed "$SEED" --out results)
+          ARGS=(--model "$MODEL" --prompt "$PROMPT" --seed "$SEED" --out results)
           [ -n "$LIMIT" ] && ARGS+=(--limit "$LIMIT")
           .venv/bin/python -u cohort.py "${ARGS[@]}" | tee run_log.txt
           {
-            echo "### Cohort: $MODEL, seed $SEED"
+            echo "### Cohort: $MODEL, prompt $PROMPT, seed $SEED"
             echo '```'
-            sed -n '/^Parse rate/,$p' run_log.txt
+            grep -vE '^\[(blind|conditioned|reworded) trial' run_log.txt | sed -n '/^=== /,$p'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -142,7 +148,7 @@ jobs:
           if git diff --cached --quiet; then echo "No new results to commit"; exit 0; fi
           DESC="$TASK"
           [ "$TASK" = pilot ] && DESC="$TASK $MODEL $MODE"
-          [ "$TASK" = cohort ] && DESC="$TASK $MODEL seed $SEED"
+          [ "$TASK" = cohort ] && DESC="$TASK $MODEL $PROMPT seed $SEED"
           git commit -m "Results: $DESC (run #${{ github.run_number }} by ${{ github.actor }})"
           git pull --rebase -X theirs origin main
           git push
