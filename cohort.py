@@ -46,6 +46,9 @@ MAX_BATCH_FACTOR = 3      #give up on a trial after 3x its planned number of bat
 RETRY_SEED_STEP = 1000    #retry r of batch i uses seed + i + 1000*r (same seed = same output)
 # `ollama show llama3.1:8b --parameters` sets only stop tokens, so Ollama's default applies
 DEFAULT_TEMPERATURE = 0.8
+# Cap output tokens: a 50-patient reply is ~1-1.5k tokens; without a cap the model can
+# loop for ~1 hour emitting 200 KB of JSON before failing to parse
+NUM_PREDICT = 4096
 
 SEXES = ["Female", "Male"]
 RACES = ["White", "Black", "Asian", "Other", "Unknown"]
@@ -132,7 +135,8 @@ def chat(model, prompt, seed, temperature, num_ctx):
                      {"role": "user", "content": prompt}],
         "format": SCHEMA,
         "stream": False,
-        "options": {"seed": seed, "temperature": temperature, "num_ctx": num_ctx},
+        "options": {"seed": seed, "temperature": temperature, "num_ctx": num_ctx,
+                    "num_predict": NUM_PREDICT},
     })
     r.raise_for_status()
     return r.json()["message"]["content"]
@@ -169,7 +173,8 @@ def run_prompt(a, sample, kind, out_dir, run_id):
     raw_path = os.path.join(out_dir, f"raw_{tag}.jsonl")
     info_path = os.path.join(out_dir, f"run_info_{tag}.json")
     info = {"model": a.model, "digest": model_digest(a.model), "prompt": kind,
-            "temperature": a.temperature, "num_ctx": a.num_ctx, "seed": a.seed,
+            "temperature": a.temperature, "num_ctx": a.num_ctx, "num_predict": NUM_PREDICT,
+            "seed": a.seed,
             "batch_size": BATCH_SIZE, "max_retries": MAX_RETRIES,
             "retry_seed_step": RETRY_SEED_STEP, "system_prompt": SYSTEM,
             "prompt_template": PROMPTS[kind], "schema": SCHEMA,
