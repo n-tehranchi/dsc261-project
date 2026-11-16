@@ -13,10 +13,11 @@ Every method is scored the same way against each trial's real baseline table:
     err_age      mean age, generated minus real (years)
     err_age_sd   age SD, generated minus real (years)
     err_female   % female, generated minus real (percentage points)
-    err_<race>   share of known-race patients, generated minus real (points)
-    race_tvd     total variation distance over White/Black/Asian/Other shares
-                 (Unknown excluded, as in pilot.py); 0 = identical, 100 = disjoint
-Generated % Unknown race is reported separately as pct_unknown.
+    err_<race>   share of all patients, generated minus real (points), for
+                 White/Black/Asian/Other/Unknown; Unknown is kept as its own
+                 category, not dropped and rescaled
+    race_tvd     total variation distance over those five shares;
+                 0 = identical, 100 = disjoint
 
 Usage:
     python score_cohort.py                              # loo + oracle only
@@ -34,30 +35,27 @@ import os
 import numpy as np
 import pandas as pd
 
-RACES = ["white", "black", "asian", "other"]  # compared on known-race shares
+RACES = ["white", "black", "asian", "other", "unknown"]  # shares of all participants
 METRICS = ["age", "age_sd", "female"] + RACES
 
 
 def real_targets(df):
-    """Real demographics per trial, race as % of known-race participants."""
+    """Real demographics per trial, race as % of all participants."""
     out = pd.DataFrame({"nct_id": df.nct_id, "n": df.n_baseline.astype(int),
                         "age": df.age_mean, "age_sd": df.age_sd,
                         "female": 100 * df.n_female / df.n_baseline})
-    known = df[[f"race_{r}" for r in RACES]].sum(axis=1)
+    total = df[[f"race_{r}" for r in RACES]].sum(axis=1)  # equals n_baseline here
     for r in RACES:
-        out[r] = 100 * df[f"race_{r}"] / known
-    out["pct_unknown"] = 100 * df.race_unknown / df.n_baseline
+        out[r] = 100 * df[f"race_{r}"].to_numpy() / total.to_numpy()
     return out.set_index("nct_id")
 
 
 def describe_cohort(g):
     """Same quantities as real_targets, from patient rows."""
-    known = g[g.race != "Unknown"]
     d = {"n": len(g), "age": g.age.mean(), "age_sd": g.age.std(ddof=1),
-         "female": 100 * (g.sex == "Female").mean(),
-         "pct_unknown": 100 * (g.race == "Unknown").mean()}
+         "female": 100 * (g.sex == "Female").mean()}
     for r in RACES:
-        d[r] = 100 * (known.race.str.lower() == r).mean() if len(known) else np.nan
+        d[r] = 100 * (g.race.str.lower() == r).mean()
     return d
 
 
@@ -80,18 +78,17 @@ def oracle_rows(real, raw, draws, rng):
     rows = []
     for nct, t in real.iterrows():
         n = int(t.n)
-        race_p = raw.loc[nct, [f"race_{r}" for r in RACES] + ["race_unknown"]].to_numpy(float)
+        race_p = raw.loc[nct, [f"race_{r}" for r in RACES]].to_numpy(float)
         race_p = race_p / race_p.sum()
         ages = np.clip(np.rint(rng.normal(t.age, t.age_sd, size=(draws, n))), 0, None)
         female = rng.binomial(n, t.female / 100, size=draws)
         race = rng.multinomial(n, race_p, size=draws)
-        known = race[:, :4].sum(axis=1)
         sim = {"age": ages.mean(axis=1), "age_sd": ages.std(axis=1, ddof=1),
                "female": 100 * female / n}
         for i, r in enumerate(RACES):
-            sim[r] = np.where(known > 0, 100 * race[:, i] / np.maximum(known, 1), np.nan)
-        e = {f"abs_{m}": np.nanmean(np.abs(sim[m] - t[m])) for m in METRICS}
-        e["race_tvd"] = np.nanmean(0.5 * sum(np.abs(sim[r] - t[r]) for r in RACES))
+            sim[r] = 100 * race[:, i] / n
+        e = {f"abs_{m}": np.mean(np.abs(sim[m] - t[m])) for m in METRICS}
+        e["race_tvd"] = np.mean(0.5 * sum(np.abs(sim[r] - t[r]) for r in RACES))
         rows.append({"method": "oracle", "nct_id": nct, **e})
     return rows
 
@@ -104,8 +101,7 @@ def llm_rows(path, real):
         if nct not in real.index:
             continue
         d = describe_cohort(g)
-        rows.append({"method": label, "nct_id": nct, "rows": d["n"],
-                     "pct_unknown": d["pct_unknown"], **errors(d, real.loc[nct])})
+        rows.append({"method": label, "nct_id": nct, "rows": d["n"], **errors(d, real.loc[nct])})
     missing = set(real.index) - set(pts.nct_id)
     if missing:
         print(f"WARNING {label}: no patients for {len(missing)} trial(s): {', '.join(sorted(missing))}")
@@ -140,7 +136,7 @@ def main():
     for m in METRICS:  # oracle rows already hold abs_*; fill it from err_* for the rest
         if f"err_{m}" in scores:
             scores[f"abs_{m}"] = scores[f"abs_{m}"].fillna(scores[f"err_{m}"].abs())
-    cols = (["method", "nct_id"] + [c for c in ["rows", "pct_unknown"] if c in scores]
+    cols = (["method", "nct_id"] + (["rows"] if "rows" in scores else [])
             + [f"err_{m}" for m in METRICS] + [f"abs_{m}" for m in METRICS] + ["race_tvd"])
     scores = scores[cols]
 
@@ -174,7 +170,7 @@ def main():
     summ.round(2).to_csv(os.path.join(out_dir, "scores_summary.csv"), index=False)
 
     print(f"Mean absolute error over {len(common)} sampled trials (lower is better).")
-    print("Ages in years; sex and race in percentage points; race on known-race shares.")
+    print("Ages in years; sex and race in percentage points; race as shares of all patients.")
     print(summ.pivot(index="metric", columns="method", values="mean_abs")[order]
           .reindex([f"err_{m}" for m in METRICS] + ["race_tvd"]).round(2).to_string())
     if files:
