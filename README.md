@@ -13,6 +13,7 @@ on ClinicalTrials.gov.
 | `score_cohort.py` | Scores generated cohorts against the real baselines, leave-one-out and an oracle floor |
 | `pull_locations.py` | Fetches each sampled trial's site countries into `trial_locations.csv` |
 | `exploratory_plan.md` | Seed reruns and exploratory prompts, written before running them |
+| `claude_api/` | Copy of the whole project whose `cohort.py` runs on Claude (Sonnet 5.5) via the Anthropic API |
 | `results/` | Raw model responses, per-run predictions, and summary tables |
 
 ## Running it (teammates)

@@ -1,0 +1,12 @@
+step,count
+fetched,2619
+excluded: not strictly Phase 3 (e.g. Phase 2/3),176
+excluded: baseline N outside 100-500,1171
+excluded: not a cancer condition,296
+excluded: age not reported as mean with SD,283
+excluded: race not reported in NIH/OMB categories,347
+excluded: no drug or biological intervention,84
+excluded: sex counts not reported,19
+excluded: more than 20% race unknown,4
+excluded: no Total group,3
+qualifying,236
