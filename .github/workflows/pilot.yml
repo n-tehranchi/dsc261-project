@@ -26,9 +26,9 @@ on:
         description: "Number of seeds per trial (pilot only)"
         default: "5"
       prompt:
-        description: "Cohort prompt (cohort only): blind, conditioned, reworded, or all three"
+        description: "Cohort prompt (cohort only): all = blind, conditioned, reworded; blind_locations and blind_marginals are exploratory"
         type: choice
-        options: [all, blind, conditioned, reworded]
+        options: [all, blind, conditioned, reworded, blind_locations, blind_marginals]
         default: all
       seed:
         description: "Base seed (cohort only; batch i uses seed + i)"
@@ -125,7 +125,7 @@ jobs:
           {
             echo "### Cohort: $MODEL, prompt $PROMPT, seed $SEED"
             echo '```'
-            grep -vE '^\[(blind|conditioned|reworded) trial' run_log.txt | sed -n '/^=== /,$p'
+            grep -vE '^\[[a-z_]+ trial' run_log.txt | sed -n '/^=== /,$p'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 

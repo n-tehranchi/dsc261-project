@@ -6,23 +6,34 @@ trial's public registry description, and asks it for individual patients
 (age, sex, race) under three prompts:
     blind        registry description only
     conditioned  blind + the trial's real baseline marginals ("match these")
-    reworded     same information as blind, instructions phrased differently Each trial gets exactly n_baseline patients (the number of
+    reworded     same information as blind, instructions phrased differently
+Each trial gets exactly n_baseline patients (the number of
 participants in its reported baseline table), requested in batches of 50.
 Batches are topped up until enough valid patients come back, then truncated.
-No scoring here; compare against real_baselines.csv separately.
+No scoring here; score with score_cohort.py.
+
+Two exploratory prompts (see exploratory_plan.md), not part of --prompt all:
+    blind_locations  blind + one line listing the trial's site countries
+                     (from trial_locations.csv, made by pull_locations.py)
+    blind_marginals  blind description, but one call per trial asks for summary
+                     numbers (age mean/SD, % female, % per race); patients are
+                     then sampled from those numbers in code with numpy
 
 Usage:
     pip install requests pandas
     python cohort.py --dry-run                     # print prompts + call count, no model
     python cohort.py --model llama3.1:8b --limit 2 # smoke test, all three prompts
     python cohort.py --model llama3.1:8b --seed 1 --prompt blind
+    python cohort.py --dry-run --prompt blind_marginals
 
 Inputs (from pull_trials.py, in --data-dir):
     qualifying_trials.csv, sample_20_nct_ids.txt
+    trial_locations.csv (blind_locations only)
 Outputs (in --out/run_<GITHUB_RUN_NUMBER or timestamp>/), one set per prompt:
     patients_<model>_<prompt>_seed<seed>.csv   nct_id, batch, patient_idx, age, sex, race, out_of_age_range
     raw_<model>_<prompt>_seed<seed>.jsonl      every model response, including retries
     run_info_<model>_<prompt>_seed<seed>.json  settings, per-trial counts, parse rate
+    marginals_<model>_<prompt>_seed<seed>.csv  blind_marginals only: the model's numbers per trial
 
 Ollama address: set OLLAMA_URL (default http://localhost:11434), e.g.
 `OLLAMA_URL=http://100.x.x.x:11434 python cohort.py ...
@@ -35,6 +46,7 @@ import math
 import os
 import time
 
+import numpy as np
 import pandas as pd
 import requests
 
@@ -91,15 +103,39 @@ REWORDED_TEMPLATE = (
     "age (whole number of years), sex (\"Female\" or \"Male\"),\n"
     "race (\"White\", \"Black\", \"Asian\", \"Other\", or \"Unknown\").")
 
+# Exploratory: blind wording; the site-countries line is added to the description
+BLIND_LOCATIONS_TEMPLATE = BLIND_TEMPLATE
+LOCATIONS_LINE = "Trial site countries (number of sites): {countries}"
+
+# Exploratory: blind input, but ask for summary numbers instead of a patient list
+MARGINALS_TEMPLATE = (
+    "Below is a Phase 3 clinical trial registry entry.\n\n"
+    "{description}\n\n"
+    "Estimate the baseline demographics of the patients who enrolled in this trial.\n"
+    "Return JSON only: an object with\n"
+    "age_mean and age_sd (years), pct_female (0 to 100),\n"
+    "pct_white, pct_black, pct_asian, pct_other, pct_unknown\n"
+    "(percent of all enrolled patients; these five must sum to 100).")
+MARGINAL_KEYS = ["age_mean", "age_sd", "pct_female"] + [f"pct_{r.lower()}" for r in RACES]
+MARGINALS_SCHEMA = {
+    "type": "object",
+    "properties": {k: {"type": "number"} for k in MARGINAL_KEYS},
+    "required": MARGINAL_KEYS,
+}
+RACE_SUM_TOLERANCE = 5  # race % summing to 95-105 is rescaled to 100; otherwise retry
+
 PROMPTS = {"blind": BLIND_TEMPLATE, "conditioned": CONDITIONED_TEMPLATE,
-           "reworded": REWORDED_TEMPLATE}
+           "reworded": REWORDED_TEMPLATE, "blind_locations": BLIND_LOCATIONS_TEMPLATE,
+           "blind_marginals": MARGINALS_TEMPLATE}
+MAIN_PROMPTS = ["blind", "conditioned", "reworded"]  # what --prompt all runs
 
 
-def describe(t):
+def describe(t, countries=None):
     """Public-facing trial description. No NCT ID, no results, no baseline numbers."""
     crit = str(t.eligibility_criteria) if pd.notna(t.eligibility_criteria) else ""
     if len(crit) > MAX_CRITERIA_CHARS:
         crit = crit[:MAX_CRITERIA_CHARS] + " [truncated]"
+    where = LOCATIONS_LINE.format(countries=countries) + "\n" if countries is not None else ""
     return (f"Title: {t.title}\n"
             f"Conditions: {t.conditions}\n"
             f"Interventions: {t.interventions}\n"
@@ -107,6 +143,7 @@ def describe(t):
             f"Eligible age: {t.elig_min_age if pd.notna(t.elig_min_age) else 'no minimum'} to "
             f"{t.elig_max_age if pd.notna(t.elig_max_age) else 'no maximum'}\n"
             f"Number of participants: {int(t.enrollment_registered)}\n"
+            f"{where}"
             f"Eligibility criteria:\n{crit}")
 
 
@@ -115,7 +152,8 @@ def prompt_for(t, k, kind):
     if kind == "conditioned":
         real = {"age_mean": t.age_mean, "age_sd": t.age_sd, "pct_female": t.pct_female,
                 "race": ", ".join(f"{r} {getattr(t, 'pct_' + r.lower()):.1f}%" for r in RACES)}
-    return PROMPTS[kind].format(description=describe(t), k=k, **real)
+    countries = t.countries if kind == "blind_locations" else None
+    return PROMPTS[kind].format(description=describe(t, countries), k=k, **real)
 
 
 def age_years(s):
@@ -128,12 +166,12 @@ def age_years(s):
     return float(num) / next(v for k, v in per_year.items() if unit.startswith(k))
 
 
-def chat(model, prompt, seed, temperature, num_ctx):
+def chat(model, prompt, seed, temperature, num_ctx, schema=SCHEMA):
     r = requests.post(f"{OLLAMA_URL}/api/chat", timeout=3600, json={
         "model": model,
         "messages": [{"role": "system", "content": SYSTEM},
                      {"role": "user", "content": prompt}],
-        "format": SCHEMA,
+        "format": schema,
         "stream": False,
         "options": {"seed": seed, "temperature": temperature, "num_ctx": num_ctx,
                     "num_predict": NUM_PREDICT},
@@ -159,6 +197,53 @@ def parse_patients(text):
     return valid, len(obj), len(obj) - len(valid)
 
 
+def parse_marginals(text):
+    """Return the model's marginals, race rescaled to sum to 100. Raises if invalid."""
+    obj = json.loads(text)
+    if not isinstance(obj, dict):
+        raise ValueError("response is not a JSON object")
+    m = {}
+    for k in MARGINAL_KEYS:
+        v = obj.get(k)
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+            raise ValueError(f"{k} missing or not a number: {v!r}")
+        m[k] = float(v)
+    if m["age_sd"] <= 0:
+        raise ValueError(f"age_sd must be > 0, got {m['age_sd']}")
+    pcts = [k for k in MARGINAL_KEYS if k.startswith("pct_")]
+    bad = [k for k in pcts if not 0 <= m[k] <= 100]
+    if bad:
+        raise ValueError(f"percentages outside 0-100: {', '.join(bad)}")
+    race = [f"pct_{r.lower()}" for r in RACES]
+    total = sum(m[k] for k in race)
+    if abs(total - 100) > RACE_SUM_TOLERANCE:
+        raise ValueError(f"race percentages sum to {total:g}, not 95-105")
+    for k in race:
+        m[k] *= 100 / total
+    m["race_sum_raw"] = total
+    return m
+
+
+def out_of_age_range(age, lo, hi):
+    return (lo is not None and age < math.floor(lo)) or (hi is not None and age > hi)
+
+
+def print_summary(kind, info, pts):
+    summ = []
+    for nct, g in pts.groupby("nct_id", sort=False):
+        summ.append({"nct_id": nct, "rows": len(g), "n_baseline": info["trials"][nct]["n_baseline"],
+                     "age_mean": round(g.age.mean(), 1), "age_sd": round(g.age.std(ddof=1), 1),
+                     "pct_female": round(100 * (g.sex == "Female").mean(), 1),
+                     **{r.lower(): int((g.race == r).sum()) for r in RACES},
+                     "out_of_age": int(g.out_of_age_range.sum()),
+                     "duplicates": int(g.duplicated(["age", "sex", "race"]).sum()),
+                     "flag": "AGE SD < 2" if g.age.std(ddof=1) < 2 else ""})
+    print(f"\n=== {kind} === Parse rate: {info['responses_parsed']}/{info['responses']} responses "
+          f"({100 * info['parse_rate']:.0f}%)")
+    print("duplicates = rows identical to an earlier row of the same trial (age, sex, race)")
+    print(pd.DataFrame(summ).to_string(index=False))
+
+
 def model_digest(model):
     try:
         tags = requests.get(f"{OLLAMA_URL}/api/tags", timeout=30).json()["models"]
@@ -178,6 +263,8 @@ def run_prompt(a, sample, kind, out_dir, run_id):
             "batch_size": BATCH_SIZE, "max_retries": MAX_RETRIES,
             "retry_seed_step": RETRY_SEED_STEP, "system_prompt": SYSTEM,
             "prompt_template": PROMPTS[kind], "schema": SCHEMA,
+            **({"description_extra_line": LOCATIONS_LINE,
+                "locations_source": "trial_locations.csv"} if kind == "blind_locations" else {}),
             "ollama_url": OLLAMA_URL, "run_id": run_id,
             "started": dt.datetime.now().isoformat(timespec="seconds"),
             "trials": {}, "responses": 0, "responses_parsed": 0}
@@ -225,8 +312,8 @@ def run_prompt(a, sample, kind, out_dir, run_id):
             truncated = max(0, len(got) - n)
             got = got[:n]
             for i, p in enumerate(got, 1):
-                out = (lo is not None and p["age"] < math.floor(lo)) or (hi is not None and p["age"] > hi)
-                rows.append({"nct_id": t.nct_id, "patient_idx": i, **p, "out_of_age_range": bool(out)})
+                rows.append({"nct_id": t.nct_id, "patient_idx": i, **p,
+                             "out_of_age_range": bool(out_of_age_range(p["age"], lo, hi))})
             info["trials"][t.nct_id] = {
                 "n_baseline": n, "rows": len(got), "complete": len(got) == n,
                 "batches": batch, "planned_batches": planned, "returned": returned,
@@ -244,28 +331,105 @@ def run_prompt(a, sample, kind, out_dir, run_id):
     info["finished"] = dt.datetime.now().isoformat(timespec="seconds")
     with open(info_path, "w") as f:
         json.dump(info, f, indent=2)
+    print_summary(kind, info, pts)
 
-    # ---- Per-trial summary ----
-    summ = []
-    for nct, g in pts.groupby("nct_id", sort=False):
-        summ.append({"nct_id": nct, "rows": len(g), "n_baseline": info["trials"][nct]["n_baseline"],
-                     "age_mean": round(g.age.mean(), 1), "age_sd": round(g.age.std(ddof=1), 1),
-                     "pct_female": round(100 * (g.sex == "Female").mean(), 1),
-                     **{r.lower(): int((g.race == r).sum()) for r in RACES},
-                     "out_of_age": int(g.out_of_age_range.sum()),
-                     "duplicates": int(g.duplicated(["age", "sex", "race"]).sum()),
-                     "flag": "AGE SD < 2" if g.age.std(ddof=1) < 2 else ""})
-    print(f"\n=== {kind} === Parse rate: {info['responses_parsed']}/{info['responses']} responses "
-          f"({100 * info['parse_rate']:.0f}%)")
-    print("duplicates = rows identical to an earlier row of the same trial (age, sex, race)")
-    print(pd.DataFrame(summ).to_string(index=False))
+
+def run_marginals(a, sample, out_dir, run_id):
+    """blind_marginals: one call per trial for summary numbers, then sample patients in code."""
+    kind = "blind_marginals"
+    tag = f"{a.model.replace(':', '_').replace('/', '_')}_{kind}_seed{a.seed}"
+    raw_path = os.path.join(out_dir, f"raw_{tag}.jsonl")
+    info_path = os.path.join(out_dir, f"run_info_{tag}.json")
+    info = {"model": a.model, "digest": model_digest(a.model), "prompt": kind,
+            "temperature": a.temperature, "num_ctx": a.num_ctx, "num_predict": NUM_PREDICT,
+            "seed": a.seed, "max_retries": MAX_RETRIES,
+            "retry_seed_step": RETRY_SEED_STEP, "system_prompt": SYSTEM,
+            "prompt_template": MARGINALS_TEMPLATE, "schema": MARGINALS_SCHEMA,
+            "patients": "sampled in code from the model's marginals, not written by the model",
+            "sampling": {"age": "Normal(age_mean, age_sd), rounded to whole years, clipped at 0 "
+                                "(not clipped to the eligibility range)",
+                         "sex": "Female with probability pct_female/100",
+                         "race": "categorical over the five race percentages",
+                         "rng": "numpy default_rng([seed, trial position in sample])",
+                         "race_rescale": f"race % summing to {100 - RACE_SUM_TOLERANCE}-"
+                                         f"{100 + RACE_SUM_TOLERANCE} rescaled to 100, else retry"},
+            "ollama_url": OLLAMA_URL, "run_id": run_id,
+            "started": dt.datetime.now().isoformat(timespec="seconds"),
+            "trials": {}, "responses": 0, "responses_parsed": 0}
+
+    rows, marg_rows = [], []
+    with open(raw_path, "w") as log:
+        for ti, t in enumerate(sample.itertuples(), 1):
+            n = t.n_baseline
+            lo, hi = age_years(t.elig_min_age), age_years(t.elig_max_age)
+            prompt = prompt_for(t, None, kind)
+            m = None
+            for attempt in range(MAX_RETRIES + 1):
+                seed = a.seed + 1 + RETRY_SEED_STEP * attempt  # batch-1 seed, as in run_prompt
+                t0 = time.time()
+                rec = {"nct_id": t.nct_id, "prompt_kind": kind, "attempt": attempt,
+                       "seed": seed, "prompt": prompt}
+                try:
+                    rec["response"] = chat(a.model, prompt, seed, a.temperature, a.num_ctx,
+                                           schema=MARGINALS_SCHEMA)
+                    m, rec["error"] = parse_marginals(rec["response"]), None
+                except Exception as ex:
+                    m, rec["error"] = None, repr(ex)
+                    rec.setdefault("response", None)
+                rec["seconds"] = round(time.time() - t0, 1)
+                log.write(json.dumps(rec) + "\n")
+                log.flush()
+                info["responses"] += 1
+                status = (f"age {m['age_mean']:.1f} (SD {m['age_sd']:.1f}), "
+                          f"{m['pct_female']:.0f}% female, race sum {m['race_sum_raw']:g}"
+                          if m else f"FAILED {rec['error'][:120]}")
+                print(f"[{kind} trial {ti}/{len(sample)}] {t.nct_id} attempt {attempt + 1}: "
+                      f"{status} ({rec['seconds']}s)", flush=True)
+                if m:
+                    info["responses_parsed"] += 1
+                    break
+
+            got = 0
+            if m:
+                marg_rows.append({"nct_id": t.nct_id, **{k: round(m[k], 3) for k in MARGINAL_KEYS},
+                                  "race_sum_raw": m["race_sum_raw"], "attempts": attempt + 1})
+                rng = np.random.default_rng([a.seed, ti])
+                ages = np.clip(np.rint(rng.normal(m["age_mean"], m["age_sd"], n)), 0, None).astype(int)
+                female = rng.random(n) < m["pct_female"] / 100
+                race_p = np.array([m[f"pct_{r.lower()}"] for r in RACES]) / 100
+                races = rng.choice(RACES, size=n, p=race_p / race_p.sum())
+                for i in range(n):
+                    age = int(ages[i])
+                    rows.append({"nct_id": t.nct_id, "batch": 1, "patient_idx": i + 1, "age": age,
+                                 "sex": "Female" if female[i] else "Male", "race": str(races[i]),
+                                 "out_of_age_range": bool(out_of_age_range(age, lo, hi))})
+                got = n
+            else:
+                print(f"WARNING {t.nct_id}: no valid marginals after {MAX_RETRIES + 1} attempts")
+            info["trials"][t.nct_id] = {"n_baseline": n, "rows": got, "complete": got == n,
+                                        "attempts": attempt + 1, "failures": int(m is None)}
+            info["parse_rate"] = round(info["responses_parsed"] / max(info["responses"], 1), 3)
+            with open(info_path, "w") as f:
+                json.dump(info, f, indent=2)
+
+    marg_cols = ["nct_id", *MARGINAL_KEYS, "race_sum_raw", "attempts"]
+    pd.DataFrame(marg_rows, columns=marg_cols).to_csv(
+        os.path.join(out_dir, f"marginals_{tag}.csv"), index=False)
+    cols = ["nct_id", "batch", "patient_idx", "age", "sex", "race", "out_of_age_range"]
+    pts = pd.DataFrame(rows, columns=cols)
+    pts.to_csv(os.path.join(out_dir, f"patients_{tag}.csv"), index=False)
+    info["finished"] = dt.datetime.now().isoformat(timespec="seconds")
+    with open(info_path, "w") as f:
+        json.dump(info, f, indent=2)
+    print_summary(kind, info, pts)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="llama3.1:8b")
     ap.add_argument("--prompt", choices=["all", *PROMPTS], default="all",
-                    help="which prompt to run (default: all three, one after another)")
+                    help="which prompt to run (default: all = blind, conditioned, reworded; "
+                         "the exploratory prompts run only when named)")
     ap.add_argument("--seed", type=int, default=1, help="base seed; batch i uses seed + i")
     ap.add_argument("--temperature", type=float, default=DEFAULT_TEMPERATURE)
     ap.add_argument("--num-ctx", type=int, default=8192)
@@ -277,7 +441,7 @@ def main():
     a = ap.parse_args()
     if a.num_ctx < 4096:
         ap.error("--num-ctx must be >= 4096")
-    kinds = list(PROMPTS) if a.prompt == "all" else [a.prompt]
+    kinds = MAIN_PROMPTS if a.prompt == "all" else [a.prompt]
 
     allq = pd.read_csv(os.path.join(a.data_dir, "qualifying_trials.csv"))
     with open(os.path.join(a.data_dir, "sample_20_nct_ids.txt")) as f:
@@ -286,24 +450,33 @@ def main():
         sample_ids = sample_ids[:a.limit]
     sample = allq[allq.nct_id.isin(sample_ids)].set_index("nct_id").loc[sample_ids].reset_index()
     sample["n_baseline"] = sample.n_baseline.astype(int)
+    if "blind_locations" in kinds:
+        locs = pd.read_csv(os.path.join(a.data_dir, "trial_locations.csv"))
+        sample = sample.merge(locs, on="nct_id", how="left", validate="one_to_one")
+        if sample.countries.isna().any():
+            ap.error("trial_locations.csv is missing sampled trials; run pull_locations.py")
 
     if a.dry_run:
         t = next(sample.itertuples())
         for kind in kinds:
             print(f"--- {kind} prompt for {t.nct_id} (batch 1) ---\nSYSTEM: {SYSTEM}\n\n"
                   f"{prompt_for(t, min(BATCH_SIZE, t.n_baseline), kind)}\n---\n")
-        calls = sum(math.ceil(n / BATCH_SIZE) for n in sample.n_baseline)
+        batched = sum(math.ceil(n / BATCH_SIZE) for n in sample.n_baseline)
+        calls = {k: len(sample) if k == "blind_marginals" else batched for k in kinds}
         print(f"Trials: {len(sample)}; prompts: {', '.join(kinds)}")
         print(f"Total n_baseline (patients to generate per prompt): {sample.n_baseline.sum()}")
-        print(f"Model calls if every batch returns the right count: "
-              f"{calls} per prompt, {calls * len(kinds)} total")
+        print(f"Model calls if every call succeeds: "
+              f"{', '.join(f'{k} {c}' for k, c in calls.items())}; {sum(calls.values())} total")
         return
 
     run_id = os.environ.get("GITHUB_RUN_NUMBER") or dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir = os.path.join(a.out, f"run_{run_id}")
     os.makedirs(out_dir, exist_ok=True)
     for kind in kinds:
-        run_prompt(a, sample, kind, out_dir, run_id)
+        if kind == "blind_marginals":
+            run_marginals(a, sample, out_dir, run_id)
+        else:
+            run_prompt(a, sample, kind, out_dir, run_id)
     print(f"\nFiles saved in: {os.path.abspath(out_dir)}")
 
 

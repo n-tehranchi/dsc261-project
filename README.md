@@ -9,6 +9,10 @@ on ClinicalTrials.gov.
 |---|---|
 | `pull_trials.py` | Pulls qualifying trials from ClinicalTrials.gov, samples 20 (seed 261) |
 | `pilot.py` | Asks the LLM about each sampled trial and scores it against the real data |
+| `cohort.py` | Generates a patient-level cohort per sampled trial (blind, conditioned, reworded, plus exploratory blind_locations and blind_marginals) |
+| `score_cohort.py` | Scores generated cohorts against the real baselines, leave-one-out and an oracle floor |
+| `pull_locations.py` | Fetches each sampled trial's site countries into `trial_locations.csv` |
+| `exploratory_plan.md` | Seed reruns and exploratory prompts, written before running them |
 | `results/` | Raw model responses, per-run predictions, and summary tables |
 
 ## Running it (teammates)
