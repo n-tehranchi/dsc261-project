@@ -42,7 +42,7 @@ Usage (needs ANTHROPIC_API_KEY):
 Inputs (from pull_trials.py, in --data-dir):
     qualifying_trials.csv, sample_20_nct_ids.txt
     trial_locations.csv (blind_locations only)
-Outputs (in --out/run_<GITHUB_RUN_NUMBER or timestamp>/), one set per prompt:
+Outputs (in --out/run_<GITHUB_RUN_NUMBER> or run_<timestamp>_<prompt>_seed<seed>/), one set per prompt:
     patients_<model>_<prompt>_seed<seed>.csv   nct_id, batch, patient_idx, age, sex, race, out_of_age_range
     raw_<model>_<prompt>_seed<seed>.jsonl      every model response, including retries
     run_info_<model>_<prompt>_seed<seed>.json  settings, per-trial counts, parse rate
@@ -183,6 +183,10 @@ def age_years(s):
 
 
 _client = None
+# Errors a retry can't fix (no credit, bad key, invalid request): stop the run instead of
+# logging every remaining call as a failure. 429/5xx are already retried by the SDK.
+FATAL_API_ERRORS = (anthropic.BadRequestError, anthropic.AuthenticationError,
+                    anthropic.PermissionDeniedError, anthropic.NotFoundError)
 
 
 def chat(model, prompt, schema=SCHEMA):
@@ -323,6 +327,9 @@ def run_prompt(a, sample, kind, out_dir, run_id):
                     except Exception as ex:
                         pts, rec["error"] = None, repr(ex)
                         rec.setdefault("response", None)
+                        if isinstance(ex, FATAL_API_ERRORS):
+                            log.write(json.dumps(rec) + "\n")
+                            raise
                     rec["seconds"] = round(time.time() - t0, 1)
                     log.write(json.dumps(rec) + "\n")
                     log.flush()
@@ -411,6 +418,9 @@ def run_marginals(a, sample, out_dir, run_id):
                 except Exception as ex:
                     m, rec["error"] = None, repr(ex)
                     rec.setdefault("response", None)
+                    if isinstance(ex, FATAL_API_ERRORS):
+                        log.write(json.dumps(rec) + "\n")
+                        raise
                 rec["seconds"] = round(time.time() - t0, 1)
                 log.write(json.dumps(rec) + "\n")
                 log.flush()
@@ -503,7 +513,9 @@ def main():
         return
 
     run_id = os.environ.get("GITHUB_RUN_NUMBER") or dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-    out_dir = os.path.join(a.out, f"run_{run_id}")
+    # Prompt and seed in the folder name so parallel local runs started in the same second don't share one
+    out_dir = os.path.join(a.out, f"run_{run_id}" if os.environ.get("GITHUB_RUN_NUMBER")
+                           else f"run_{run_id}_{a.prompt}_seed{a.seed}")
     os.makedirs(out_dir, exist_ok=True)
     for kind in kinds:
         if kind == "blind_marginals":

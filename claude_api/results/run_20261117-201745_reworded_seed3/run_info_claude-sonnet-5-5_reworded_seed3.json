@@ -1,0 +1,313 @@
+{
+  "model": "claude-sonnet-5-5",
+  "provider": "anthropic",
+  "prompt": "reworded",
+  "temperature": "API default (non-default values rejected by Sonnet 5.5)",
+  "thinking": {
+    "type": "between_tools"
+  },
+  "max_tokens": 4096,
+  "seed": 3,
+  "seed_note": "label only; the Claude API takes no seed",
+  "batch_size": 50,
+  "max_retries": 3,
+  "retry_seed_step": 1000,
+  "system_prompt": "You are an expert in oncology clinical trial design and enrollment. Answer with JSON only.",
+  "prompt_template": "The following entry comes from a clinical trial registry and describes a Phase 3 study.\n\n{description}\n\nCreate {k} realistic participants who might have taken part in this study.\nRespond with JSON only: an array of participants, each with\nage (whole number of years), sex (\"Female\" or \"Male\"),\nrace (\"White\", \"Black\", \"Asian\", \"Other\", or \"Unknown\").",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "patients": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "age": {
+              "type": "integer"
+            },
+            "sex": {
+              "type": "string",
+              "enum": [
+                "Female",
+                "Male"
+              ]
+            },
+            "race": {
+              "type": "string",
+              "enum": [
+                "White",
+                "Black",
+                "Asian",
+                "Other",
+                "Unknown"
+              ]
+            }
+          },
+          "required": [
+            "age",
+            "sex",
+            "race"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "patients"
+    ],
+    "additionalProperties": false
+  },
+  "run_id": "20261117-201745",
+  "started": "2026-11-17T20:17:45",
+  "trials": {
+    "NCT04889118": {
+      "n_baseline": 131,
+      "rows": 131,
+      "complete": true,
+      "batches": 3,
+      "planned_batches": 3,
+      "returned": 131,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02049905": {
+      "n_baseline": 433,
+      "rows": 433,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 9,
+      "returned": 433,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03833167": {
+      "n_baseline": 450,
+      "rows": 450,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 9,
+      "returned": 450,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02329860": {
+      "n_baseline": 393,
+      "rows": 393,
+      "complete": true,
+      "batches": 8,
+      "planned_batches": 8,
+      "returned": 393,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04194944": {
+      "n_baseline": 261,
+      "rows": 261,
+      "complete": true,
+      "batches": 6,
+      "planned_batches": 6,
+      "returned": 261,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03924869": {
+      "n_baseline": 448,
+      "rows": 448,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 9,
+      "returned": 448,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT05388669": {
+      "n_baseline": 418,
+      "rows": 418,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 9,
+      "returned": 418,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04732286": {
+      "n_baseline": 100,
+      "rows": 100,
+      "complete": true,
+      "batches": 2,
+      "planned_batches": 2,
+      "returned": 101,
+      "invalid_rows": 0,
+      "truncated": 1,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04102020": {
+      "n_baseline": 112,
+      "rows": 112,
+      "complete": true,
+      "batches": 3,
+      "planned_batches": 3,
+      "returned": 112,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03976375": {
+      "n_baseline": 422,
+      "rows": 422,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 9,
+      "returned": 422,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03456063": {
+      "n_baseline": 451,
+      "rows": 451,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 10,
+      "returned": 451,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT05091567": {
+      "n_baseline": 483,
+      "rows": 483,
+      "complete": true,
+      "batches": 10,
+      "planned_batches": 10,
+      "returned": 483,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03182244": {
+      "n_baseline": 276,
+      "rows": 276,
+      "complete": true,
+      "batches": 6,
+      "planned_batches": 6,
+      "returned": 276,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04456699": {
+      "n_baseline": 335,
+      "rows": 335,
+      "complete": true,
+      "batches": 7,
+      "planned_batches": 7,
+      "returned": 335,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03456076": {
+      "n_baseline": 257,
+      "rows": 257,
+      "complete": true,
+      "batches": 6,
+      "planned_batches": 6,
+      "returned": 257,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT05092360": {
+      "n_baseline": 456,
+      "rows": 456,
+      "complete": true,
+      "batches": 10,
+      "planned_batches": 10,
+      "returned": 456,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02997202": {
+      "n_baseline": 356,
+      "rows": 356,
+      "complete": true,
+      "batches": 8,
+      "planned_batches": 8,
+      "returned": 356,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02521493": {
+      "n_baseline": 280,
+      "rows": 280,
+      "complete": true,
+      "batches": 6,
+      "planned_batches": 6,
+      "returned": 280,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03596866": {
+      "n_baseline": 248,
+      "rows": 248,
+      "complete": true,
+      "batches": 5,
+      "planned_batches": 5,
+      "returned": 248,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03391466": {
+      "n_baseline": 359,
+      "rows": 359,
+      "complete": true,
+      "batches": 8,
+      "planned_batches": 8,
+      "returned": 359,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    }
+  },
+  "responses": 142,
+  "responses_parsed": 142,
+  "input_tokens": 245638,
+  "output_tokens": 139787,
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "parse_rate": 1.0,
+  "finished": "2026-11-17T20:32:47"
+}
