@@ -1,0 +1,21 @@
+nct_id,age_mean,age_sd,pct_female,pct_white,pct_black,pct_asian,pct_other,pct_unknown,race_sum_raw,attempts,recalled_title,recalled_drugs
+NCT04889118,63.2,10.8,51.4,63.1,8.2,10.5,14.2,4.0,100.0,1,Adjuvant Chemoradiation Therapy in Resected Pancreatic Cancer,"Gemcitabine, Capecitabine"
+NCT02049905,63.5,11.3,52.0,73.0,10.0,6.0,5.0,6.0,100.0,1,"Randomized, Double-Blind, Placebo-Controlled Study of Ganitumab in Patients With Advanced Non-Small Cell Lung Cancer.",Ganitumab
+NCT03833167,63.1,11.2,52.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Niraparib in Treating Patients With Recurrent or Metastatic Endometrial Cancer,niraparib
+NCT02329860,63.5,11.3,52.0,74.0,10.0,6.0,5.0,5.0,100.0,1,Bayer Clinical Study of Sutent in Combination with Axitinib vs. Sunitinib in Patients with Renal Cell Carcinoma,"sunitinib, axitinib"
+NCT04194944,63.5,11.7,52.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Evaluating the Efficacy of Nirogacestat in Advanced Cutaneous Squamous Cell Carcinoma,Nirogacestat vs. placebo
+NCT03924869,63.1,10.8,52.0,73.0,12.0,7.0,5.0,3.0,100.0,1,Evaluating the Efficacy of Pembrolizumab in Patients with Locally Advanced or Metastatic Urothelial Carcinoma Who Have Failed Prior Platinum-Based Chemotherapy,pembrolizumab
+NCT05388669,63.2,10.8,51.2,65.1,15.4,8.5,6.5,4.5,100.0,1,Trial of Adjuvant Chemotherapy in Early-Stage Triple-Negative Breast Cancer,"Paclitaxel, Carboplatin"
+NCT04732286,63.1,10.8,51.4,67.2,14.5,6.2,7.1,5.0,100.0,1,Adjuvant Nivolumab in Resected High-Risk Renal Cell Carcinoma,nivolumab
+NCT04102020,63.1,10.8,52.0,73.0,12.0,6.0,4.0,5.0,100.0,1,LORVIKIBAT (Nivolumab) and Ipilimumab in Treating Patients With Metastatic Urothelial Carcinoma,"Nivolumab, Ipilimumab"
+NCT03976375,63.1,10.8,51.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Pembrolizumab in Neoadjuvant Treatment of High-Risk or Locally Advanced Breast Cancer,Pembrolizumab
+NCT03456063,63.1,11.2,52.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Study to Assess the Efficacy and Safety of Osimertinib (TAGRISSO) in Patients With EGFR Mutation Positive NSCLC,osimertinib
+NCT05091567,62.5,10.5,53.0,69.307,14.851,7.921,3.96,3.96,101.0,1,Evaluating the Efficacy of a Combination Immunotherapy in Metastatic Pancreatic Cancer,"Pembrolizumab, Nab-paclitaxel"
+NCT03182244,63.5,11.3,58.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Evaluating the efficacy and safety of nivolumab (Opdivo) in combination with ipilimumab (Yervoy) vs sunitinib in patients with advanced renal cell carcinoma (CheckMate 214),"nivolumab, ipilimumab, sunitinib"
+NCT04456699,63.2,11.3,52.0,73.0,12.0,7.0,5.0,3.0,100.0,1,Evaluating the efficacy and safety of nirogacestat in combination with tivozanib in patients with advanced or metastatic renal cell carcinoma (RCC) and/or non-clear cell histology (NCC),"nirogacestat, tivozanib"
+NCT03456076,63.1,11.2,52.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Study to Assess the Efficacy and Safety of Osimertinib (TAGRISSO) in Patients With EGFR Mutation Positive NSCLC,osimertinib
+NCT05092360,62.5,10.5,53.0,69.307,14.851,7.921,3.96,3.96,101.0,1,Evaluating the Efficacy of a Combination Immunotherapy in Metastatic Triple-Negative Breast Cancer,"atezolizumab, bevacizumab, nab-paclitaxel"
+NCT02997202,63.5,9.1,58.0,82.178,5.941,2.97,3.96,4.95,101.0,1,NCT02997202: A Randomized Phase III Study to Evaluate the Efficacy and Safety of Pembrolizumab (MK-3475) in Combination with Chemotherapy (Gemcitabine/Cisplatin) Compared with Chemotherapy (Gemcitabine/Cisplatin) Alone in Participants with Previously Untreated Locally Advanced or Metastatic Non-Small Cell Lung Cancer,"Pembrolizumab, Gemcitabine, Cisplatin"
+NCT02521493,63.5,11.3,52.0,74.0,10.0,6.0,5.0,5.0,100.0,1,NCT02521493: A Randomized Phase II Study Evaluating the Efficacy and Safety of Pembrolizumab (MK-3475) in Combination with Chemotherapy (Gemcitabine and Carboplatin) for the Treatment of Patients with Metastatic Pancreatic Adenocarcinoma,"Pembrolizumab, Gemcitabine, Carboplatin"
+NCT03596866,63.5,11.3,52.0,73.0,10.0,7.0,5.0,5.0,100.0,1,Evaluating the Efficacy of Pembrolizumab in Advanced Solid Tumors,pembrolizumab
+NCT03391466,63.1,11.2,52.0,74.0,10.0,8.0,4.0,4.0,100.0,1,Study to Assess the Efficacy and Safety of PDR001 in Combination with Tafinlar in Patients with BRAFV600E+ Unresectable or Metastatic Melanoma,"PDR001, Tafinlar"
