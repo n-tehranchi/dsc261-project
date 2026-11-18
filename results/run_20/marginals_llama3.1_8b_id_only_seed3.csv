@@ -1,0 +1,21 @@
+nct_id,age_mean,age_sd,pct_female,pct_white,pct_black,pct_asian,pct_other,pct_unknown,race_sum_raw,attempts,recalled_title,recalled_drugs
+NCT04889118,58.1,10.2,57.2,72.1,8.5,10.3,6.5,2.6,100.0,1,Talazoparib in Combination with Abiraterone in Metastatic Prostate Cancer,"Talazoparib, Abiraterone"
+NCT02049905,65.2,10.1,44.5,84.623,4.925,2.111,4.322,4.02,99.5,1,"A Study Evaluating the Efficacy and Safety of BGB-3111 in Combination with Bortezomib, Lenalidomide, and Dexamethasone for the Treatment of Relapsed or Refractory Multiple Myeloma","BGB-3111, bortezomib, lenalidomide, dexamethasone"
+NCT03833167,55.6,10.4,64.0,72.0,12.0,10.0,3.0,3.0,100.0,1,TAK-788 in Non-Small Cell Lung Cancer,TAK-788
+NCT02329860,59.5,10.8,59.0,76.0,10.0,4.0,8.0,2.0,100.0,1,Cabozantinib in Metastatic Renal Cell Carcinoma,cabozantinib
+NCT04194944,58.5,10.2,59.5,71.741,9.453,10.249,5.174,3.383,100.5,1,Olaparib in Patients With Advanced Breast Cancer,Olaparib
+NCT03924869,64.1,10.2,59.3,76.124,6.494,10.29,4.496,2.597,100.10000000000001,1,CheckMate 548 - A Study Evaluating Nivolumab in Combination With Ipilimumab Compared to Ipilimumab Alone in Participants With Unresectable or Metastatic Melanoma,"Nivolumab, Ipilimumab"
+NCT05388669,64.3,10.1,47.9,76.892,7.366,5.146,10.595,0.0,99.10000000000001,1,Treatment of NSCLC with Pembrolizumab or Placebo,Pembrolizumab
+NCT04732286,58.5,10.2,57.4,64.458,21.988,6.325,4.217,3.012,99.6,1,"A Study Evaluating the Efficacy and Safety of Tivozanib vs Sorafenib in Patients With Radioactive Iodine-Refractory, Locally Advanced or Metastatic Differentiated Thyroid Cancer","Tivozanib, Sorafenib"
+NCT04102020,64.1,10.2,59.5,76.124,7.293,5.495,6.494,4.595,100.10000000000001,1,"Treatment of Estrogen Receptor-Positive, HER2-Negative Breast Cancer","Letrozole, Placebo"
+NCT03976375,58.5,10.2,56.3,72.028,8.492,10.19,6.494,2.797,100.1,1,Talazoparib in Combination with Abiraterone in Metastatic Prostate Cancer,"Talazoparib, Abiraterone"
+NCT03456063,59.5,11.8,59.0,76.0,10.0,5.0,5.0,4.0,100.0,1,CheckMate 142: Nivolumab Plus Ipilimumab in Metastatic Colorectal Cancer,"Nivolumab, Ipilimumab"
+NCT05091567,58.1,11.5,56.0,71.0,12.0,6.0,7.0,4.0,100.0,1,Adjuvant Chemotherapy for Breast Cancer,Paclitaxel + Letrozole
+NCT03182244,54.2,10.1,47.8,63.774,21.09,10.293,4.743,0.101,99.1,1,"SOLAR-1: A Randomized, Double-Blind, Phase III Study of Alpelisib (BYL719) + Letrozole vs Placebo + Letrozole in Patients with Hormone Receptor-Positive, HER2-Negative, PIK3CA-Mutated, Locally Advanced or Metastatic Breast Cancer","Alpelisib (BYL719), Letrozole"
+NCT04456699,58.5,10.2,56.3,70.382,16.466,8.534,4.618,0.0,99.6,1,MEDI4736 and BMS-936558 vs nab-paclitaxel and ABX267 vs sunitinib in untreated patients with advanced or metastatic renal cell carcinoma,"Durvalumab, BMS-936558 (nivolumab), nab-paclitaxel, ABX267 (belumosudil), sunitinib"
+NCT03456076,59.2,11.1,49.3,64.052,20.655,7.249,6.356,1.688,100.7,1,S1406: A Randomized Phase II Trial Evaluating the Addition of Nivolumab to Cisplatin or Carboplatin and Paclitaxel in Patients with Advanced or Recurrent Squamous Cell Carcinoma of the Head and Neck,"nivolumab, cisplatin, carboplatin, paclitaxel"
+NCT05092360,58.2,11.4,56.0,72.0,12.0,7.0,6.0,3.0,100.0,1,"Randomized, Open-Label Study to Evaluate Efficacy and Safety of Investigational Therapy in Patients with Advanced/Metastatic Non-Small Cell Lung Cancer (NSCLC)","Atezolizumab, Bevacizumab, Carboplatin"
+NCT02997202,57.3,10.1,62.6,76.276,6.106,3.203,10.511,3.904,99.9,1,Trial of Ramucirumab and Erlotinib in Previously Treated NSCLC,Ramucirumab and Erlotinib
+NCT02521493,65.3,10.1,46.9,76.124,7.293,3.796,10.29,2.498,100.10000000000001,1,Cabozantinib in Treating Patients With Previously Untreated Metastatic Renal Cell Carcinoma,cabozantinib
+NCT03596866,59.5,10.8,59.0,71.0,13.0,11.0,3.0,2.0,100.0,1,TAK-788 in Non-Small Cell Lung Cancer,TAK-788
+NCT03391466,59.2,11.1,46.7,68.552,9.127,10.02,8.433,3.869,100.8,1,CART-H,CAR-T cell therapy (axicabtagene ciloleucel)
