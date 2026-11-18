@@ -19,11 +19,13 @@ import re
 import pandas as pd
 
 METRICS = ["err_age", "err_age_sd", "err_female", "err_white", "err_black",
-           "err_asian", "err_other", "err_unknown", "race_tvd"]
+           "err_asian", "err_other", "err_unknown", "race_tvd", "err_age_smd", "sex_tvd"]
 METRIC_NAMES = {"err_age": "Age mean (yrs)", "err_age_sd": "Age SD (yrs)",
                 "err_female": "% female", "err_white": "% White", "err_black": "% Black",
                 "err_asian": "% Asian", "err_other": "% Other", "err_unknown": "% Unknown",
-                "race_tvd": "Race TVD"}
+                "race_tvd": "Race TVD", "err_age_smd": "Age SMD", "sex_tvd": "Sex TVD"}
+UNSIGNED = ("race_tvd", "sex_tvd")  # TVDs have no direction
+CLAIM_TRIALS = 16  # trials that must pass all three tests (score_cohort.py)
 PROMPT_NOTES = {
     "oracle": "Floor: cohorts sampled from each trial's real numbers",
     "loo": "Baseline to beat: average of the other 19 trials",
@@ -89,8 +91,26 @@ def headline(summ, trials):
     return pd.DataFrame(rows)
 
 
+def trust_claim(summ, trials):
+    """One row per method: trials passing each of the proposal's tests, and the verdict."""
+    wide = summ.pivot(index="method", columns="metric", values="trials_passing")
+    rows = []
+    for _, r in method_cols(summ).iterrows():
+        oracle = r.Prompt == "oracle"  # expected counts over random draws, not whole trials
+        count = (lambda v: f"{v:.1f}") if oracle else (lambda v: int(v))
+        n_all = wide.loc[r.method, "passes"]
+        rows.append({"Prompt": r.Prompt, "Model": r.Model, "Seed": r.Seed,
+                     "Age \\|SMD\\| < 0.10": count(wide.loc[r.method, "err_age_smd"]),
+                     "Sex TVD < 0.10": count(wide.loc[r.method, "sex_tvd"]),
+                     "Race TVD < 0.10": count(wide.loc[r.method, "race_tvd"]),
+                     f"All three (of {trials})": count(n_all),
+                     f"Claim met (>= {CLAIM_TRIALS})": "" if oracle else
+                     ("yes" if n_all >= CLAIM_TRIALS else "no")})
+    return pd.DataFrame(rows)
+
+
 def by_metric(summ, value, signed=False, llm_only=False):
-    metrics = [m for m in METRICS if not (signed and m == "race_tvd")]  # TVD has no sign
+    metrics = [m for m in METRICS if not (signed and m in UNSIGNED)]
     wide = summ.pivot(index="method", columns="metric", values=value)
     rows = []
     for _, r in method_cols(summ).iterrows():
@@ -116,6 +136,7 @@ def replicates(results_dir):
                          "Prompt": prompt, "Model": model, "Seed": seed,
                          "Race TVD": fmt(x.loc["race_tvd", "mean_abs"]),
                          "Beats LOO on race": int(x.loc["race_tvd", "trials_beating_loo"]),
+                         "Pass all three": int(x.loc["passes", "trials_passing"]),
                          "Age mean (yrs)": fmt(x.loc["err_age", "mean_abs"]),
                          "% female": fmt(x.loc["err_female", "mean_abs"])})
     return pd.DataFrame(rows)
@@ -147,6 +168,18 @@ def main():
         "- **LOO** (leave-one-out) guesses each trial with the average of the other trials. "
         "A useful model should beat it. **Oracle** is the noise floor that no model should be expected to beat.",
         "- \"Beats LOO\" counts the trials where the run's error is lower than LOO's.",
+        "- **Age SMD** is the age difference in pooled SDs; **Sex TVD** is the same as the % female error.",
+        "",
+        "## Trust claim (proposal)",
+        "",
+        "The proposal's claim: the model's cohort matches the trial's baseline table, with "
+        "|SMD| < 0.10 for age and TVD < 0.10 for sex and race (10 points on the scale used "
+        f"elsewhere here), in at least {CLAIM_TRIALS} of {trials} trials. Each cell counts the "
+        "trials that pass; a trial with no generated patients counts as a fail. Oracle counts "
+        "are expected values over random draws, so they show how often even a perfect model "
+        "would pass.",
+        "",
+        md_table(trust_claim(summ, trials)),
         "",
         "## Headline",
         "",

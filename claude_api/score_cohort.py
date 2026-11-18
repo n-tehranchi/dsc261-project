@@ -18,14 +18,25 @@ Every method is scored the same way against each trial's real baseline table:
                  category, not dropped and rescaled
     race_tvd     total variation distance over those five shares;
                  0 = identical, 100 = disjoint
+    age_smd      standardized mean difference in age, generated minus real,
+                 over the pooled SD sqrt((SD_gen^2 + SD_real^2) / 2)
+    sex_tvd      total variation distance for sex; with two categories this
+                 is just |err_female|
+
+Trust claim (from the proposal): a cohort matches a trial when |age_smd| < 0.10,
+sex_tvd < 0.10 and race_tvd < 0.10 (10 points on the 0-100 scale used here); the
+claim holds for a run that matches at least 16 of the 20 trials. pass_age,
+pass_sex and pass_race flag each test and passes flags all three (for the oracle
+they are the share of draws that pass, so its counts are expected counts). A
+trial with no generated patients counts as a fail.
 
 Usage:
     python score_cohort.py                              # loo + oracle only
     python score_cohort.py --run results/run_5          # plus every patients_*.csv there
     python score_cohort.py --run results/run_a results/run_b   # several runs in one table
 Outputs (in --run when one folder is given, else results/):
-    scores_trials.csv    one row per method x trial (signed err_* and abs_*)
-    scores_summary.csv   one row per method x metric (mean absolute error)
+    scores_trials.csv    one row per method x trial (signed err_*, abs_*, TVDs and pass flags)
+    scores_summary.csv   one row per method x metric (mean absolute error, trials passing)
 """
 
 import argparse
@@ -37,6 +48,10 @@ import pandas as pd
 
 RACES = ["white", "black", "asian", "other", "unknown"]  # shares of all participants
 METRICS = ["age", "age_sd", "female"] + RACES
+SMD_MAX = 0.10       # |age SMD| must be below this
+TVD_MAX = 10.0       # sex and race TVD must be below this (points, i.e. 0.10)
+CLAIM_TRIALS = 16    # trials (of 20) that must match for the claim to hold
+PASS_COLS = ["pass_age", "pass_sex", "pass_race", "passes"]
 
 
 def real_targets(df):
@@ -59,10 +74,24 @@ def describe_cohort(g):
     return d
 
 
+def age_smd(age, age_sd, real):
+    return (age - real.age) / np.sqrt((age_sd ** 2 + real.age_sd ** 2) / 2)
+
+
+def pass_flags(smd, sex_tvd, race_tvd):
+    """The proposal's three tests and their conjunction (works on arrays too)."""
+    p = {"pass_age": np.abs(smd) < SMD_MAX, "pass_sex": sex_tvd < TVD_MAX,
+         "pass_race": race_tvd < TVD_MAX}
+    p["passes"] = p["pass_age"] & p["pass_sex"] & p["pass_race"]
+    return p
+
+
 def errors(pred, real):
     e = {f"err_{m}": pred[m] - real[m] for m in METRICS}
+    e["err_age_smd"] = age_smd(pred["age"], pred["age_sd"], real)
+    e["sex_tvd"] = abs(e["err_female"])
     e["race_tvd"] = 0.5 * sum(abs(e[f"err_{r}"]) for r in RACES)
-    return e
+    return {**e, **pass_flags(e["err_age_smd"], e["sex_tvd"], e["race_tvd"])}
 
 
 def loo_rows(real):
@@ -88,7 +117,12 @@ def oracle_rows(real, raw, draws, rng):
         for i, r in enumerate(RACES):
             sim[r] = 100 * race[:, i] / n
         e = {f"abs_{m}": np.mean(np.abs(sim[m] - t[m])) for m in METRICS}
-        e["race_tvd"] = np.mean(0.5 * sum(np.abs(sim[r] - t[r]) for r in RACES))
+        smd = age_smd(sim["age"], sim["age_sd"], t)
+        sex_tvd = np.abs(sim["female"] - t.female)
+        race_tvd = 0.5 * sum(np.abs(sim[r] - t[r]) for r in RACES)
+        e.update({"abs_age_smd": np.mean(np.abs(smd)), "sex_tvd": sex_tvd.mean(),
+                  "race_tvd": race_tvd.mean()})
+        e.update({k: v.mean() for k, v in pass_flags(smd, sex_tvd, race_tvd).items()})
         rows.append({"method": "oracle", "nct_id": nct, **e})
     return rows
 
@@ -133,11 +167,13 @@ def main():
         rows += llm_rows(path, real)
 
     scores = pd.DataFrame(rows)
-    for m in METRICS:  # oracle rows already hold abs_*; fill it from err_* for the rest
+    for m in METRICS + ["age_smd"]:  # oracle rows already hold abs_*; fill it from err_* for the rest
         if f"err_{m}" in scores:
             scores[f"abs_{m}"] = scores[f"abs_{m}"].fillna(scores[f"err_{m}"].abs())
+    scores[PASS_COLS] = scores[PASS_COLS].astype(float)  # 1/0, or a share of draws for the oracle
     cols = (["method", "nct_id"] + (["rows"] if "rows" in scores else [])
-            + [f"err_{m}" for m in METRICS] + [f"abs_{m}" for m in METRICS] + ["race_tvd"])
+            + [f"err_{m}" for m in METRICS + ["age_smd"]] + [f"abs_{m}" for m in METRICS + ["age_smd"]]
+            + ["sex_tvd", "race_tvd"] + PASS_COLS)
     scores = scores[cols]
 
     out_dir = a.run[0] if len(a.run) == 1 else "results"
@@ -155,17 +191,27 @@ def main():
               f"{len(sample_ids)}; scores_trials.csv has every trial.\n")
     scores_c = scores[scores.nct_id.isin(common)]
     loo = scores_c[scores_c.method == "loo"].set_index("nct_id")
+    # metric name in the summary -> (abs column, signed column, pass column)
+    summ_metrics = {f"err_{m}": (f"abs_{m}", f"err_{m}", None) for m in METRICS}
+    summ_metrics.update({"race_tvd": ("race_tvd", None, "pass_race"),
+                         "err_age_smd": ("abs_age_smd", "err_age_smd", "pass_age"),
+                         "sex_tvd": ("sex_tvd", None, "pass_sex")})
     summ = []
     for method in order:
         s = scores_c[scores_c.method == method].set_index("nct_id")
-        for m in METRICS + ["race_tvd"]:
-            col = m if m == "race_tvd" else f"abs_{m}"
-            row = {"method": method, "metric": m if m == "race_tvd" else f"err_{m}",
+        # The claim counts passes out of every sampled trial; a missing trial is a fail
+        s_all = scores[scores.method == method]
+        for metric, (col, signed, pcol) in summ_metrics.items():
+            row = {"method": method, "metric": metric,
                    "mean_abs": s[col].mean(), "trials": int(s[col].notna().sum())}
             if method not in ("oracle", "loo"):
-                row["mean_signed"] = s[f"err_{m}"].mean() if m != "race_tvd" else np.nan
+                row["mean_signed"] = s[signed].mean() if signed else np.nan
                 row["trials_beating_loo"] = int((s[col] < loo.loc[s.index, col]).sum())
+            if pcol:
+                row["trials_passing"] = s_all[pcol].sum()
             summ.append(row)
+        summ.append({"method": method, "metric": "passes", "trials": len(sample_ids),
+                     "trials_passing": s_all["passes"].sum()})
     summ = pd.DataFrame(summ)
     summ.round(2).to_csv(os.path.join(out_dir, "scores_summary.csv"), index=False)
 
@@ -173,11 +219,18 @@ def main():
     print("Ages in years; sex and race in percentage points; race as shares of all patients.")
     print(summ.pivot(index="metric", columns="method", values="mean_abs")[order]
           .reindex([f"err_{m}" for m in METRICS] + ["race_tvd"]).round(2).to_string())
+    claim = summ[summ.metric.isin(["err_age_smd", "sex_tvd", "race_tvd", "passes"])]
+    print(f"\nTrust claim: trials (of {len(sample_ids)}) passing |age SMD| < {SMD_MAX}, "
+          f"sex TVD < {TVD_MAX:g} and race TVD < {TVD_MAX:g} points; the claim needs "
+          f"{CLAIM_TRIALS} on all three (oracle: expected counts).")
+    print(claim.pivot(index="metric", columns="method", values="trials_passing")[order]
+          .reindex(["err_age_smd", "sex_tvd", "race_tvd", "passes"]).round(1).to_string())
     if files:
         print(f"\nTrials (of {len(common)}) where the LLM beat leave-one-out:")
         print(summ[summ.method.isin(order[2:])]
               .pivot(index="metric", columns="method", values="trials_beating_loo")[order[2:]]
-              .reindex([f"err_{m}" for m in METRICS] + ["race_tvd"]).astype(int).to_string())
+              .reindex([f"err_{m}" for m in METRICS] + ["err_age_smd", "sex_tvd", "race_tvd"])
+              .astype(int).to_string())
     print(f"\nFiles saved in: {os.path.abspath(out_dir)}")
 
 
