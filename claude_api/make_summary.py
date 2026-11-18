@@ -32,8 +32,9 @@ PROMPT_NOTES = {
     "reworded": "Same information as blind, instructions reworded",
     "blind_locations": "Blind + the trial's site countries (exploratory)",
     "blind_marginals": "Blind, but the model gives summary numbers; patients sampled in code (exploratory)",
+    "id_only": "Memorization check: only the NCT ID, summary numbers as in blind_marginals (exploratory)",
 }
-LABEL = re.compile(r"^(?P<model>.+)_(?P<prompt>blind_locations|blind_marginals|blind|conditioned|reworded)"
+LABEL = re.compile(r"^(?P<model>.+)_(?P<prompt>blind_locations|blind_marginals|blind|conditioned|reworded|id_only)"
                    r"_seed(?P<seed>\d+)$")
 
 

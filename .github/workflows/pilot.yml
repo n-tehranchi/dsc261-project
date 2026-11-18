@@ -26,9 +26,9 @@ on:
         description: "Number of seeds per trial (pilot only)"
         default: "5"
       prompt:
-        description: "Cohort prompt (cohort only): all = blind, conditioned, reworded; blind_locations and blind_marginals are exploratory"
+        description: "Cohort prompt (cohort only): all = blind, conditioned, reworded; blind_locations, blind_marginals and id_only are exploratory"
         type: choice
-        options: [all, blind, conditioned, reworded, blind_locations, blind_marginals]
+        options: [all, blind, conditioned, reworded, blind_locations, blind_marginals, id_only]
         default: all
       seed:
         description: "Base seed (cohort only; batch i uses seed + i)"

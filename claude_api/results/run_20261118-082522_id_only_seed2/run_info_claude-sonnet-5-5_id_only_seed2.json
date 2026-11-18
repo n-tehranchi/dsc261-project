@@ -1,0 +1,225 @@
+{
+  "model": "claude-sonnet-5-5",
+  "provider": "anthropic",
+  "prompt": "id_only",
+  "temperature": "API default (non-default values rejected by Sonnet 5.5)",
+  "thinking": {
+    "type": "between_tools"
+  },
+  "max_tokens": 4096,
+  "seed": 2,
+  "seed_note": "label only for API calls; seeds numpy sampling",
+  "max_retries": 3,
+  "retry_seed_step": 1000,
+  "system_prompt": "You are an expert in oncology clinical trial design and enrollment. Answer with JSON only.",
+  "prompt_template": "ClinicalTrials.gov trial {nct_id}.\n\nEstimate the baseline demographics of the patients who enrolled in this trial.\nIf you don't recognize the trial, give your best estimate.\nReturn JSON only: an object with\nage_mean and age_sd (years), pct_female (0 to 100),\npct_white, pct_black, pct_asian, pct_other, pct_unknown\n(percent of all enrolled patients; these five must sum to 100),\nthen recalled_title and recalled_drugs: the trial's title and the drugs it tested,\nas you remember them, or \"unknown\".",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "age_mean": {
+        "type": "number"
+      },
+      "age_sd": {
+        "type": "number"
+      },
+      "pct_female": {
+        "type": "number"
+      },
+      "pct_white": {
+        "type": "number"
+      },
+      "pct_black": {
+        "type": "number"
+      },
+      "pct_asian": {
+        "type": "number"
+      },
+      "pct_other": {
+        "type": "number"
+      },
+      "pct_unknown": {
+        "type": "number"
+      },
+      "recalled_title": {
+        "type": "string"
+      },
+      "recalled_drugs": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "age_mean",
+      "age_sd",
+      "pct_female",
+      "pct_white",
+      "pct_black",
+      "pct_asian",
+      "pct_other",
+      "pct_unknown",
+      "recalled_title",
+      "recalled_drugs"
+    ],
+    "additionalProperties": false
+  },
+  "patients": "sampled in code from the model's marginals, not written by the model",
+  "sampling": {
+    "age": "Normal(age_mean, age_sd), rounded to whole years, clipped at 0 (not clipped to the eligibility range)",
+    "sex": "Female with probability pct_female/100",
+    "race": "categorical over the five race percentages",
+    "rng": "numpy default_rng([seed, trial position in sample])",
+    "race_rescale": "race % summing to 95-105 rescaled to 100, else retry"
+  },
+  "run_id": "20261118-082522",
+  "started": "2026-11-18T08:25:22",
+  "trials": {
+    "NCT04889118": {
+      "n_baseline": 131,
+      "rows": 131,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT02049905": {
+      "n_baseline": 433,
+      "rows": 433,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03833167": {
+      "n_baseline": 450,
+      "rows": 450,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT02329860": {
+      "n_baseline": 393,
+      "rows": 393,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT04194944": {
+      "n_baseline": 261,
+      "rows": 261,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03924869": {
+      "n_baseline": 448,
+      "rows": 448,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT05388669": {
+      "n_baseline": 418,
+      "rows": 418,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT04732286": {
+      "n_baseline": 100,
+      "rows": 100,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT04102020": {
+      "n_baseline": 112,
+      "rows": 112,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03976375": {
+      "n_baseline": 422,
+      "rows": 422,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03456063": {
+      "n_baseline": 451,
+      "rows": 451,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT05091567": {
+      "n_baseline": 483,
+      "rows": 483,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03182244": {
+      "n_baseline": 276,
+      "rows": 276,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT04456699": {
+      "n_baseline": 335,
+      "rows": 335,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03456076": {
+      "n_baseline": 257,
+      "rows": 257,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT05092360": {
+      "n_baseline": 456,
+      "rows": 456,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT02997202": {
+      "n_baseline": 356,
+      "rows": 356,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT02521493": {
+      "n_baseline": 280,
+      "rows": 280,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03596866": {
+      "n_baseline": 248,
+      "rows": 248,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    },
+    "NCT03391466": {
+      "n_baseline": 359,
+      "rows": 359,
+      "complete": true,
+      "attempts": 1,
+      "failures": 0
+    }
+  },
+  "responses": 20,
+  "responses_parsed": 20,
+  "input_tokens": 13740,
+  "output_tokens": 2184,
+  "served_models": [
+    "claude-sonnet-5-5"
+  ],
+  "parse_rate": 1.0,
+  "finished": "2026-11-18T08:26:09"
+}
