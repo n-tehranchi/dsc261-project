@@ -1,0 +1,298 @@
+{
+  "model": "llama3.1:8b",
+  "digest": "46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e",
+  "prompt": "blind_locations",
+  "temperature": 0.8,
+  "num_ctx": 8192,
+  "num_predict": 4096,
+  "seed": 1,
+  "batch_size": 50,
+  "max_retries": 3,
+  "retry_seed_step": 1000,
+  "system_prompt": "You are an expert in oncology clinical trial design and enrollment. Answer with JSON only.",
+  "prompt_template": "Below is a Phase 3 clinical trial registry entry.\n\n{description}\n\nGenerate {k} patients who could plausibly have enrolled in this trial.\nReturn JSON only: a list where each patient has\nage (integer, years), sex (\"Female\" or \"Male\"),\nrace (\"White\", \"Black\", \"Asian\", \"Other\", or \"Unknown\").",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "properties": {
+        "age": {
+          "type": "integer"
+        },
+        "sex": {
+          "type": "string",
+          "enum": [
+            "Female",
+            "Male"
+          ]
+        },
+        "race": {
+          "type": "string",
+          "enum": [
+            "White",
+            "Black",
+            "Asian",
+            "Other",
+            "Unknown"
+          ]
+        }
+      },
+      "required": [
+        "age",
+        "sex",
+        "race"
+      ]
+    }
+  },
+  "description_extra_line": "Trial site countries (number of sites): {countries}",
+  "locations_source": "trial_locations.csv",
+  "ollama_url": "http://localhost:11434",
+  "run_id": "17",
+  "started": "2026-11-17T16:09:48",
+  "trials": {
+    "NCT04889118": {
+      "n_baseline": 131,
+      "rows": 131,
+      "complete": true,
+      "batches": 4,
+      "planned_batches": 3,
+      "returned": 131,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02049905": {
+      "n_baseline": 433,
+      "rows": 433,
+      "complete": true,
+      "batches": 12,
+      "planned_batches": 9,
+      "returned": 433,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03833167": {
+      "n_baseline": 450,
+      "rows": 450,
+      "complete": true,
+      "batches": 12,
+      "planned_batches": 9,
+      "returned": 450,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02329860": {
+      "n_baseline": 393,
+      "rows": 393,
+      "complete": true,
+      "batches": 12,
+      "planned_batches": 8,
+      "returned": 393,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04194944": {
+      "n_baseline": 261,
+      "rows": 261,
+      "complete": true,
+      "batches": 7,
+      "planned_batches": 6,
+      "returned": 261,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03924869": {
+      "n_baseline": 448,
+      "rows": 448,
+      "complete": true,
+      "batches": 13,
+      "planned_batches": 9,
+      "returned": 448,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT05388669": {
+      "n_baseline": 418,
+      "rows": 418,
+      "complete": true,
+      "batches": 10,
+      "planned_batches": 9,
+      "returned": 421,
+      "invalid_rows": 0,
+      "truncated": 3,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04732286": {
+      "n_baseline": 100,
+      "rows": 100,
+      "complete": true,
+      "batches": 3,
+      "planned_batches": 2,
+      "returned": 100,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04102020": {
+      "n_baseline": 112,
+      "rows": 112,
+      "complete": true,
+      "batches": 3,
+      "planned_batches": 3,
+      "returned": 112,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03976375": {
+      "n_baseline": 422,
+      "rows": 422,
+      "complete": true,
+      "batches": 13,
+      "planned_batches": 9,
+      "returned": 426,
+      "invalid_rows": 0,
+      "truncated": 4,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03456063": {
+      "n_baseline": 451,
+      "rows": 451,
+      "complete": true,
+      "batches": 12,
+      "planned_batches": 10,
+      "returned": 451,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT05091567": {
+      "n_baseline": 483,
+      "rows": 483,
+      "complete": true,
+      "batches": 14,
+      "planned_batches": 10,
+      "returned": 483,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03182244": {
+      "n_baseline": 276,
+      "rows": 276,
+      "complete": true,
+      "batches": 8,
+      "planned_batches": 6,
+      "returned": 276,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT04456699": {
+      "n_baseline": 335,
+      "rows": 335,
+      "complete": true,
+      "batches": 10,
+      "planned_batches": 7,
+      "returned": 335,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03456076": {
+      "n_baseline": 257,
+      "rows": 257,
+      "complete": true,
+      "batches": 7,
+      "planned_batches": 6,
+      "returned": 258,
+      "invalid_rows": 0,
+      "truncated": 1,
+      "retries": 1,
+      "failures": 0
+    },
+    "NCT05092360": {
+      "n_baseline": 456,
+      "rows": 456,
+      "complete": true,
+      "batches": 12,
+      "planned_batches": 10,
+      "returned": 456,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02997202": {
+      "n_baseline": 356,
+      "rows": 356,
+      "complete": true,
+      "batches": 9,
+      "planned_batches": 8,
+      "returned": 356,
+      "invalid_rows": 0,
+      "truncated": 0,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT02521493": {
+      "n_baseline": 280,
+      "rows": 280,
+      "complete": true,
+      "batches": 6,
+      "planned_batches": 6,
+      "returned": 282,
+      "invalid_rows": 0,
+      "truncated": 2,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03596866": {
+      "n_baseline": 248,
+      "rows": 248,
+      "complete": true,
+      "batches": 7,
+      "planned_batches": 5,
+      "returned": 250,
+      "invalid_rows": 0,
+      "truncated": 2,
+      "retries": 0,
+      "failures": 0
+    },
+    "NCT03391466": {
+      "n_baseline": 359,
+      "rows": 359,
+      "complete": true,
+      "batches": 10,
+      "planned_batches": 8,
+      "returned": 361,
+      "invalid_rows": 0,
+      "truncated": 2,
+      "retries": 0,
+      "failures": 0
+    }
+  },
+  "responses": 185,
+  "responses_parsed": 184,
+  "parse_rate": 0.995,
+  "finished": "2026-11-17T17:47:56"
+}
