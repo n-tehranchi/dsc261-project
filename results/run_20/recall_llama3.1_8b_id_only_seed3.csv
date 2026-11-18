@@ -1,0 +1,21 @@
+nct_id,real_drugs,recalled_title,recalled_drugs,unknown,recalled,chance
+NCT04889118,lenvatinib; pembrolizumab,Talazoparib in Combination with Abiraterone in Metastatic Prostate Cancer,"Talazoparib, Abiraterone",False,False,0.0
+NCT02049905,aldoxorubicin; darcabazine; docetaxel; doxorubicin; gemcitabine; ifosfamide; pazopanib,"A Study Evaluating the Efficacy and Safety of BGB-3111 in Combination with Bortezomib, Lenalidomide, and Dexamethasone for the Treatment of Relapsed or Refractory Multiple Myeloma","BGB-3111, bortezomib, lenalidomide, dexamethasone",False,False,0.0
+NCT03833167,pembrolizumab,TAK-788 in Non-Small Cell Lung Cancer,TAK-788,False,False,0.0
+NCT02329860,apatinib,Cabozantinib in Metastatic Renal Cell Carcinoma,cabozantinib,False,False,0.0
+NCT04194944,carboplatin; cisplatin; pembrolizumab; pemetrexed; selpercatinib,Olaparib in Patients With Advanced Breast Cancer,Olaparib,False,False,0.05263157894736842
+NCT03924869,pembrolizumab,CheckMate 548 - A Study Evaluating Nivolumab in Combination With Ipilimumab Compared to Ipilimumab Alone in Participants With Unresectable or Metastatic Melanoma,"Nivolumab, Ipilimumab",False,False,0.0
+NCT05388669,amivantamab; hyaluronidase; lazertinib,Treatment of NSCLC with Pembrolizumab or Placebo,Pembrolizumab,False,False,0.3157894736842105
+NCT04732286,atezolizumab; bevacizumab,"A Study Evaluating the Efficacy and Safety of Tivozanib vs Sorafenib in Patients With Radioactive Iodine-Refractory, Locally Advanced or Metastatic Differentiated Thyroid Cancer","Tivozanib, Sorafenib",False,False,0.0
+NCT04102020,azacitidine; venetoclax,"Treatment of Estrogen Receptor-Positive, HER2-Negative Breast Cancer","Letrozole, Placebo",False,False,0.0
+NCT03976375,docetaxel; lenvatinib; pembrolizumab,Talazoparib in Combination with Abiraterone in Metastatic Prostate Cancer,"Talazoparib, Abiraterone",False,False,0.0
+NCT03456063,anti-pd-l1; atezolizumab; carboplatin; cisplatin; gemcitabine; mpdl3280a; nab-paclitaxel; pemetrexed,CheckMate 142: Nivolumab Plus Ipilimumab in Metastatic Colorectal Cancer,"Nivolumab, Ipilimumab",False,False,0.0
+NCT05091567,atezolizumab; carboplatin; etoposide; lurbinectedin,Adjuvant Chemotherapy for Breast Cancer,Paclitaxel + Letrozole,False,False,0.05263157894736842
+NCT03182244,cytarabine; etoposide; fludarabine; g-csf; gilteritinib; mitoxantrone,"SOLAR-1: A Randomized, Double-Blind, Phase III Study of Alpelisib (BYL719) + Letrozole vs Placebo + Letrozole in Patients with Hormone Receptor-Positive, HER2-Negative, PIK3CA-Mutated, Locally Advanced or Metastatic Breast Cancer","Alpelisib (BYL719), Letrozole",False,False,0.0
+NCT04456699,bevacizumab; capecitabine; leucovorin; levoleucovorin; olaparib,MEDI4736 and BMS-936558 vs nab-paclitaxel and ABX267 vs sunitinib in untreated patients with advanced or metastatic renal cell carcinoma,"Durvalumab, BMS-936558 (nivolumab), nab-paclitaxel, ABX267 (belumosudil), sunitinib",False,False,0.10526315789473684
+NCT03456076,alectnib; carboplatin; cisplatin; gemcitabine; pemetrexed; vinorelbine,S1406: A Randomized Phase II Trial Evaluating the Addition of Nivolumab to Cisplatin or Carboplatin and Paclitaxel in Patients with Advanced or Recurrent Squamous Cell Carcinoma of the Head and Neck,"nivolumab, cisplatin, carboplatin, paclitaxel",False,True,0.21052631578947367
+NCT05092360,doxorubicin; gemcitabine; nemvaleukin; paclitaxel; pembrolizumab; topotecan,"Randomized, Open-Label Study to Evaluate Efficacy and Safety of Investigational Therapy in Patients with Advanced/Metastatic Non-Small Cell Lung Cancer (NSCLC)","Atezolizumab, Bevacizumab, Carboplatin",False,False,0.3157894736842105
+NCT02997202,gilteritinib,Trial of Ramucirumab and Erlotinib in Previously Treated NSCLC,Ramucirumab and Erlotinib,False,False,0.0
+NCT02521493,asparaginase; chrysanthemi; cytarabine; daunorubicin; erwinia; etoposide; mitoxantrone; thioguanine,Cabozantinib in Treating Patients With Previously Untreated Metastatic Renal Cell Carcinoma,cabozantinib,False,False,0.0
+NCT03596866,alectinib; brigatinib,TAK-788 in Non-Small Cell Lung Cancer,TAK-788,False,False,0.0
+NCT03391466,axicabtagene; ciloleucel; cyclophosphamide; fludarabine,CART-H,CAR-T cell therapy (axicabtagene ciloleucel),False,True,0.0
