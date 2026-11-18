@@ -11,10 +11,11 @@ on ClinicalTrials.gov.
 | `pilot.py` | Asks the LLM about each sampled trial and scores it against the real data |
 | `cohort.py` | Generates a patient-level cohort per sampled trial (blind, conditioned, reworded, plus exploratory blind_locations and blind_marginals) |
 | `score_cohort.py` | Scores generated cohorts against the real baselines, leave-one-out and an oracle floor |
+| `make_summary.py` | Writes `results/SUMMARY.md`, a readable table of every scored run (rerun after `score_cohort.py`) |
 | `pull_locations.py` | Fetches each sampled trial's site countries into `trial_locations.csv` |
 | `exploratory_plan.md` | Seed reruns and exploratory prompts, written before running them |
 | `claude_api/` | Copy of the whole project whose `cohort.py` runs on Claude (Sonnet 5.5) via the Anthropic API |
-| `results/` | Raw model responses, per-run predictions, and summary tables |
+| `results/` | Raw model responses, per-run predictions, and summary tables. **Start with `results/SUMMARY.md`** |
 
 ## Running it (teammates)
 
