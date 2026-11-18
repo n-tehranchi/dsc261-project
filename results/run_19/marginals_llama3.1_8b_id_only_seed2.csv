@@ -1,0 +1,21 @@
+nct_id,age_mean,age_sd,pct_female,pct_white,pct_black,pct_asian,pct_other,pct_unknown,race_sum_raw,attempts,recalled_title,recalled_drugs
+NCT04889118,63.2,12.5,52.0,68.0,16.0,10.0,4.0,2.0,100.0,1,Pembrolizumab in Combination With Lenvatinib vs Pazopanib in Patients With Advanced Renal Cell Carcinoma,"pembrolizumab, lenvatinib, pazopanib"
+NCT02049905,64.2,12.5,48.0,70.0,17.0,7.0,4.0,2.0,100.0,1,BMS-936558 in Treating Patients With Recurrent or Metastatic Melanoma,Ipilimumab
+NCT03833167,63.2,8.5,57.0,84.0,9.0,4.0,2.0,1.0,100.0,1,Pembrolizumab and Cetuximab in Treating Patients with Recurrent or Metastatic Head and Neck Squamous Cell Carcinoma,"Pembrolizumab, Cetuximab"
+NCT02329860,63.5,8.2,47.0,69.697,11.111,6.061,8.081,5.051,99.0,1,Study of Pembrolizumab in Non-Small Cell Lung Cancer,"Pembrolizumab, Carboplatin, Paclitaxel"
+NCT04194944,63.5,8.2,57.0,84.158,4.95,2.97,3.96,3.96,101.0,1,Pembrolizumab and Tafinlar for Resistant/Refractory Melanoma,"pembrolizumab, dabrafenib"
+NCT03924869,63.2,12.5,58.0,78.0,11.0,6.0,4.0,1.0,100.0,1,Pembrolizumab and Tafinlar (Dabrafenib) in Treating Patients With Melanoma,"pembrolizumab, dabrafenib"
+NCT05388669,63.2,9.5,52.0,83.0,9.0,4.0,2.0,2.0,100.0,1,Pembrolizumab and Cetuximab in Treating Patients with Recurrent or Metastatic Head and Neck Squamous Cell Carcinoma,"Pembrolizumab, Cetuximab"
+NCT04732286,63.2,12.5,52.0,68.0,16.0,10.0,4.0,2.0,100.0,1,Efficacy and Safety Study of Abemaciclib and/or Abiraterone Acetate Plus Prednisone in Patients With Castration-Resistant Prostate Cancer,"Abemaciclib, Abiraterone Acetate, Prednisone"
+NCT04102020,63.2,12.5,58.0,78.0,11.0,6.0,4.0,1.0,100.0,1,Pembrolizumab and Carboplatin vs Pembrolizumab Alone in Treating Patients With Recurrent or Metastatic Head and Neck Squamous Cell Carcinoma,"pembrolizumab, carboplatin"
+NCT03976375,63.2,8.5,57.0,63.366,17.822,7.921,5.941,4.95,101.0,1,Nivolumab and Ipilimumab in Treating Patients With Stage IV or Recurrent Thyroid Cancer,"nivolumab, ipilimumab"
+NCT03456063,62.5,8.2,58.0,84.158,4.95,2.97,3.96,3.96,101.0,1,Study of Sotorasib in NSCLC,sotorasib
+NCT05091567,62.5,9.2,52.0,65.0,18.0,10.0,4.0,3.0,100.0,1,Efficacy and Safety Study of Eflornithine 13.9% Cream in African American Women With Hyper-Pigmentation of the Face,Eflornithine
+NCT03182244,64.2,12.1,44.0,77.0,13.0,5.0,4.0,1.0,100.0,1,Study of Pembrolizumab and Paclitaxel in HLA-A2 Positive Non-Small Cell Lung Cancer,"pembrolizumab, paclitaxel"
+NCT04456699,63.2,8.5,57.0,77.0,8.0,10.0,4.0,1.0,100.0,1,Study of Sotorasib (MM-121) in Participants With Previously Treated KRASG12C Mutated NSCLC,"sotorasib, MM-121"
+NCT03456076,63.2,8.5,58.0,84.0,9.0,4.0,2.0,1.0,100.0,1,Pembrolizumab and Cisplatin/ Gemcitabine or Nab-Paclitaxel in Treating Patients With Recurrent or Metastatic Gastric or Gastroesophageal Junction Adenocarcinoma,"pembrolizumab, cisplatin, gemcitabine, nab-paclitaxel"
+NCT05092360,63.2,12.5,52.0,68.0,16.0,10.0,4.0,2.0,100.0,1,Efficacy and Safety Study of Efficacy and Safety Study of ZW89 in Patients with Non-Small Cell Lung Cancer,ZW89
+NCT02997202,64.2,12.5,48.0,81.0,12.0,4.0,2.0,1.0,100.0,1,Nivolumab and Ipilimumab in Treating Patients With Advanced Melanoma,"nivolumab, ipilimumab"
+NCT02521493,64.4,12.3,44.0,68.0,11.0,7.0,10.0,4.0,100.0,1,Pembrolizumab (MK-3475) Plus Axitinib vs Sunitinib in Patients With Advanced Renal Cell Carcinoma,"Pembrolizumab, Axitinib, Sunitinib"
+NCT03596866,63.5,8.2,57.0,85.0,10.0,3.0,2.0,0.0,100.0,1,Pembrolizumab and Temozolomide in Treating Patients With Glioblastoma,"pembrolizumab, temozolomide"
+NCT03391466,63.2,8.5,57.0,85.0,9.0,4.0,2.0,0.0,100.0,1,Study of Selpercatinib (LOXO-292) in Participants With Advanced Solid Tumors,Selpercatinib (LOXO-292)
