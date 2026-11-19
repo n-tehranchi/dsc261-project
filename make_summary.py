@@ -94,6 +94,8 @@ def headline(summ, trials):
 def trust_claim(summ, trials):
     """One row per method: trials passing each of the proposal's tests, and the verdict."""
     wide = summ.pivot(index="method", columns="metric", values="trials_passing")
+    valid = summ.pivot(index="method", columns="metric", values="mean_abs")
+    pct = lambda m, col: fmt(valid.loc[m, col]) if col in valid.columns else ""
     rows = []
     for _, r in method_cols(summ).iterrows():
         oracle = r.Prompt == "oracle"  # expected counts over random draws, not whole trials
@@ -105,7 +107,9 @@ def trust_claim(summ, trials):
                      "Race TVD < 0.10": count(wide.loc[r.method, "race_tvd"]),
                      f"All three (of {trials})": count(n_all),
                      f"Claim met (>= {CLAIM_TRIALS})": "" if oracle else
-                     ("yes" if n_all >= CLAIM_TRIALS else "no")})
+                     ("yes" if n_all >= CLAIM_TRIALS else "no"),
+                     "Out of range (%)": pct(r.method, "pct_out_of_range"),
+                     "Duplicates (%)": pct(r.method, "pct_duplicate")})
     return pd.DataFrame(rows)
 
 
@@ -137,6 +141,8 @@ def replicates(results_dir):
                          "Race TVD": fmt(x.loc["race_tvd", "mean_abs"]),
                          "Beats LOO on race": int(x.loc["race_tvd", "trials_beating_loo"]),
                          "Pass all three": int(x.loc["passes", "trials_passing"]),
+                         "Out of range (%)": fmt(x.loc["pct_out_of_range", "mean_abs"]),
+                         "Duplicates (%)": fmt(x.loc["pct_duplicate", "mean_abs"]),
                          "Age mean (yrs)": fmt(x.loc["err_age", "mean_abs"]),
                          "% female": fmt(x.loc["err_female", "mean_abs"])})
     return pd.DataFrame(rows)
@@ -178,6 +184,14 @@ def main():
         "trials that pass; a trial with no generated patients counts as a fail. Oracle counts "
         "are expected values over random draws, so they show how often even a perfect model "
         "would pass.",
+        "",
+        "Validation, alongside: **Out of range** is the % of generated patients outside the "
+        "trial's registered eligibility (age below the minimum or above the maximum, or a sex "
+        "the trial doesn't enrol); the free-text criteria can't be checked because patients only "
+        "have age, sex and race. **Duplicates** is the % of patients identical in age, sex and race "
+        "to an earlier patient of the same trial. With only three fields many repeats are normal: "
+        "the oracle's rate is what real patients would give, so a rate well *below* it means a "
+        "cohort spread more evenly than real ones. Both are means over trials; LOO has no patients.",
         "",
         md_table(trust_claim(summ, trials)),
         "",

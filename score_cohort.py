@@ -30,12 +30,23 @@ pass_sex and pass_race flag each test and passes flags all three (for the oracle
 they are the share of draws that pass, so its counts are expected counts). A
 trial with no generated patients counts as a fail.
 
+Validation (from the proposal), on every generated patient, as % of the trial's rows:
+    pct_out_of_range  outside the trial's registered eligibility: age below the
+                      minimum or above the maximum age, or a sex the trial does not
+                      enrol (pct_out_age and pct_out_sex split it). The free-text
+                      criteria (histology, prior therapy, ...) can't be checked:
+                      patients only have age, sex and race
+    pct_duplicate     identical (age, sex, race) to an earlier row of the same trial.
+                      With three fields some repeats are expected even from real
+                      data; the oracle's rate is that expectation
+LOO has no patients, so it has no validation rates.
+
 Usage:
     python score_cohort.py                              # loo + oracle only
     python score_cohort.py --run results/run_5          # plus every patients_*.csv there
     python score_cohort.py --run results/run_a results/run_b   # several runs in one table
 Outputs (in --run when one folder is given, else results/):
-    scores_trials.csv    one row per method x trial (signed err_*, abs_*, TVDs and pass flags)
+    scores_trials.csv    one row per method x trial (signed err_*, abs_*, TVDs, pass flags, validation)
     scores_summary.csv   one row per method x metric (mean absolute error, trials passing)
 """
 
@@ -52,6 +63,46 @@ SMD_MAX = 0.10       # |age SMD| must be below this
 TVD_MAX = 10.0       # sex and race TVD must be below this (points, i.e. 0.10)
 CLAIM_TRIALS = 16    # trials (of 20) that must match for the claim to hold
 PASS_COLS = ["pass_age", "pass_sex", "pass_race", "passes"]
+VALID_COLS = ["pct_out_age", "pct_out_sex", "pct_out_of_range", "pct_duplicate"]
+SEXES = ["Female", "Male"]
+
+
+def age_years(s):
+    """'18 Years' / '6 Months' / '91 Days' -> years as float; missing -> None (as in cohort.py)."""
+    if not isinstance(s, str) or not s.strip():
+        return None
+    num, unit = s.split()[0], s.split()[-1].lower()
+    per_year = {"year": 1, "month": 12, "week": 52.1775, "day": 365.25,
+                "hour": 8766, "minute": 525960}
+    return float(num) / next(v for k, v in per_year.items() if unit.startswith(k))
+
+
+def eligibility(raw):
+    """Per trial: (min age, max age, allowed sexes) from the registry fields."""
+    allowed = {"FEMALE": {"Female"}, "MALE": {"Male"}}
+    return {nct: (age_years(t.elig_min_age), age_years(t.elig_max_age),
+                  allowed.get(str(t.elig_sex).upper(), set(SEXES)))
+            for nct, t in raw.iterrows()}
+
+
+def out_of_age(age, lo, hi):
+    """Same rule as cohort.py: below floor(min age) or above max age (works on arrays)."""
+    out = np.zeros(np.shape(age), dtype=bool)
+    if lo is not None:
+        out |= age < np.floor(lo)
+    if hi is not None:
+        out |= age > hi
+    return out
+
+
+def validation(g, elig):
+    """Out-of-range and duplicate rates (% of rows) for one trial's patients."""
+    lo, hi, sexes = elig
+    bad_age = out_of_age(g.age.to_numpy(), lo, hi)
+    bad_sex = ~g.sex.isin(sexes).to_numpy()
+    return {"pct_out_age": 100 * bad_age.mean(), "pct_out_sex": 100 * bad_sex.mean(),
+            "pct_out_of_range": 100 * (bad_age | bad_sex).mean(),
+            "pct_duplicate": 100 * g.duplicated(["age", "sex", "race"]).mean()}
 
 
 def real_targets(df):
@@ -102,7 +153,22 @@ def loo_rows(real):
     return rows
 
 
-def oracle_rows(real, raw, draws, rng):
+def oracle_validation(t, race_p, elig, draws, rng):
+    """Expected validation rates for patient-level draws from the real distribution."""
+    n, (lo, hi, sexes) = int(t.n), elig
+    ages = np.clip(np.rint(rng.normal(t.age, t.age_sd, size=(draws, n))), 0, None)
+    female = rng.random((draws, n)) < t.female / 100
+    race = rng.choice(len(RACES), size=(draws, n), p=race_p)
+    bad_age = out_of_age(ages, lo, hi)
+    bad_sex = ~np.where(female, "Female" in sexes, "Male" in sexes)
+    key = np.sort(ages * 10 + female * 5 + race, axis=1)  # one number per (age, sex, race)
+    distinct = 1 + (np.diff(key, axis=1) != 0).sum(axis=1)
+    return {"pct_out_age": 100 * bad_age.mean(), "pct_out_sex": 100 * bad_sex.mean(),
+            "pct_out_of_range": 100 * (bad_age | bad_sex).mean(),
+            "pct_duplicate": 100 * np.mean((n - distinct) / n)}
+
+
+def oracle_rows(real, raw, elig, draws, rng, rng_valid):
     """Expected absolute error of a cohort drawn from the real distribution."""
     rows = []
     for nct, t in real.iterrows():
@@ -123,11 +189,12 @@ def oracle_rows(real, raw, draws, rng):
         e.update({"abs_age_smd": np.mean(np.abs(smd)), "sex_tvd": sex_tvd.mean(),
                   "race_tvd": race_tvd.mean()})
         e.update({k: v.mean() for k, v in pass_flags(smd, sex_tvd, race_tvd).items()})
+        e.update(oracle_validation(t, race_p, elig[nct], draws, rng_valid))
         rows.append({"method": "oracle", "nct_id": nct, **e})
     return rows
 
 
-def llm_rows(path, real):
+def llm_rows(path, real, elig):
     label = os.path.basename(path)[len("patients_"):-len(".csv")]
     pts = pd.read_csv(path)
     rows = []
@@ -135,7 +202,8 @@ def llm_rows(path, real):
         if nct not in real.index:
             continue
         d = describe_cohort(g)
-        rows.append({"method": label, "nct_id": nct, "rows": d["n"], **errors(d, real.loc[nct])})
+        rows.append({"method": label, "nct_id": nct, "rows": d["n"], **errors(d, real.loc[nct]),
+                     **validation(g, elig[nct])})
     missing = set(real.index) - set(pts.nct_id)
     if missing:
         print(f"WARNING {label}: no patients for {len(missing)} trial(s): {', '.join(sorted(missing))}")
@@ -156,7 +224,10 @@ def main():
     raw = allq.set_index("nct_id").loc[sample_ids]
     real = real_targets(raw.reset_index())
 
-    rows = loo_rows(real) + oracle_rows(real, raw, a.oracle_draws, np.random.default_rng(a.seed))
+    elig = eligibility(raw)
+    # A separate stream for the validation draws keeps the error draws as before
+    rows = loo_rows(real) + oracle_rows(real, raw, elig, a.oracle_draws, np.random.default_rng(a.seed),
+                                        np.random.default_rng([a.seed, 1]))
     files = []
     for run in a.run:
         found = sorted(glob.glob(os.path.join(run, "patients_*.csv")))
@@ -164,7 +235,7 @@ def main():
             print(f"WARNING: no patients_*.csv in {run}")
         files += found
     for path in files:
-        rows += llm_rows(path, real)
+        rows += llm_rows(path, real, elig)
 
     scores = pd.DataFrame(rows)
     for m in METRICS + ["age_smd"]:  # oracle rows already hold abs_*; fill it from err_* for the rest
@@ -173,7 +244,7 @@ def main():
     scores[PASS_COLS] = scores[PASS_COLS].astype(float)  # 1/0, or a share of draws for the oracle
     cols = (["method", "nct_id"] + (["rows"] if "rows" in scores else [])
             + [f"err_{m}" for m in METRICS + ["age_smd"]] + [f"abs_{m}" for m in METRICS + ["age_smd"]]
-            + ["sex_tvd", "race_tvd"] + PASS_COLS)
+            + ["sex_tvd", "race_tvd"] + PASS_COLS + VALID_COLS)
     scores = scores[cols]
 
     out_dir = a.run[0] if len(a.run) == 1 else "results"
@@ -212,6 +283,10 @@ def main():
             summ.append(row)
         summ.append({"method": method, "metric": "passes", "trials": len(sample_ids),
                      "trials_passing": s_all["passes"].sum()})
+        for col in VALID_COLS:  # mean over trials of the % of rows; none for LOO
+            if s[col].notna().any():
+                summ.append({"method": method, "metric": col, "mean_abs": s[col].mean(),
+                             "trials": int(s[col].notna().sum())})
     summ = pd.DataFrame(summ)
     summ.round(2).to_csv(os.path.join(out_dir, "scores_summary.csv"), index=False)
 
@@ -225,6 +300,9 @@ def main():
           f"{CLAIM_TRIALS} on all three (oracle: expected counts).")
     print(claim.pivot(index="metric", columns="method", values="trials_passing")[order]
           .reindex(["err_age_smd", "sex_tvd", "race_tvd", "passes"]).round(1).to_string())
+    print("\nValidation: % of generated patients, mean over trials (oracle: expected; LOO has no patients).")
+    print(summ[summ.metric.isin(VALID_COLS)].pivot(index="metric", columns="method", values="mean_abs")
+          .reindex(index=VALID_COLS, columns=[m for m in order if m != "loo"]).round(2).to_string())
     if files:
         print(f"\nTrials (of {len(common)}) where the LLM beat leave-one-out:")
         print(summ[summ.method.isin(order[2:])]

@@ -11,6 +11,10 @@ oracle,race_tvd,2.3,20,19.97,,
 oracle,err_age_smd,0.05,20,18.14,,
 oracle,sex_tvd,2.09,20,19.95,,
 oracle,passes,,20,18.07,,
+oracle,pct_out_age,0.26,20,,,
+oracle,pct_out_sex,0.0,20,,,
+oracle,pct_out_of_range,0.26,20,,,
+oracle,pct_duplicate,58.44,20,,,
 loo,err_age,8.64,20,,,
 loo,err_age_sd,2.39,20,,,
 loo,err_female,14.59,20,,,
@@ -35,3 +39,7 @@ llama3.1_8b_blind_marginals_seed3,race_tvd,31.1,20,3.0,,10.0
 llama3.1_8b_blind_marginals_seed3,err_age_smd,0.4,20,3.0,0.03,12.0
 llama3.1_8b_blind_marginals_seed3,sex_tvd,16.15,20,11.0,,9.0
 llama3.1_8b_blind_marginals_seed3,passes,,20,0.0,,
+llama3.1_8b_blind_marginals_seed3,pct_out_age,0.04,20,,,
+llama3.1_8b_blind_marginals_seed3,pct_out_sex,0.0,20,,,
+llama3.1_8b_blind_marginals_seed3,pct_out_of_range,0.04,20,,,
+llama3.1_8b_blind_marginals_seed3,pct_duplicate,53.21,20,,,
