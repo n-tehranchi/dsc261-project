@@ -3,7 +3,6 @@ DSC 261: figures and Table 1 for the final paper.
 
 Reads the per-trial scores written by score_cohort.py and draws:
     table1_main_results   .csv, .tex (for Overleaf) and .png
-    fig1_per_trial_error  per-trial |age SMD|, sex TVD, race TVD: oracle, LOO, blind runs
     fig2_race_tvd_box     race TVD by cohort type: box plus one point per trial
     fig3_race_composition real vs. synthetic race shares, per trial
 
@@ -35,7 +34,9 @@ THRESH = 0.10
 CLAIM = 16
 RACES = ["white", "black", "asian", "other", "unknown"]
 RACE_LABELS = ["White", "Black", "Asian", "Other", "Unknown"]
-RACE_COLORS = ["#CFD4DC", "#1F3A5F", "#E69F00", "#56B4E9", "#8C8C8C"]
+# Team palette
+DARK_BLUE, LIGHT_BLUE, PALE, CORAL, NAVY = "#3D5A80", "#98C1D9", "#E0FBFC", "#EE6C4D", "#293241"
+RACE_COLORS = [PALE, NAVY, CORAL, DARK_BLUE, LIGHT_BLUE]        # White, Black, Asian, Other, Unknown
 PROMPTS = ["blind_locations", "blind_marginals", "blind", "conditioned", "reworded", "id_only"]
 PRIMARY = ["blind", "conditioned", "reworded"]
 EXPLORATORY = ["blind_locations", "blind_marginals", "id_only"]
@@ -45,13 +46,15 @@ PROMPT_NAMES = {"blind": "Blind", "conditioned": "Conditioned", "reworded": "Rew
                 "id_only": "NCT ID only"}
 # One look per cohort type, used in every figure (filled = blind, hollow = conditioned)
 STYLE = {
-    "oracle": dict(color="#7F7F7F", marker="o", label="Oracle floor"),
-    "loo": dict(color="#009E73", marker="s", label="Leave-one-out"),
-    "llama3.1_8b": dict(color="#D55E00", marker="D", label="Llama 3.1 8B"),
-    "claude-sonnet-5-5": dict(color="#0072B2", marker="^", label="Claude Sonnet 5.5"),
+    "oracle": dict(color=LIGHT_BLUE, marker="o", label="Oracle floor"),
+    "loo": dict(color=DARK_BLUE, marker="s", label="Leave-one-out"),
+    "llama3.1_8b": dict(color=CORAL, marker="D", label="Llama 3.1 8B"),
+    "claude-sonnet-5-5": dict(color=NAVY, marker="^", label="Claude Sonnet 5.5"),
 }
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
-                     "font.family": "DejaVu Sans", "savefig.bbox": "tight"})
+                     "font.family": "DejaVu Sans", "savefig.bbox": "tight",
+                     "text.color": NAVY, "axes.labelcolor": NAVY, "xtick.color": NAVY,
+                     "ytick.color": NAVY, "axes.edgecolor": NAVY})
 
 METHOD_RE = re.compile(r"^(?P<model>.+?)_(?P<prompt>" + "|".join(PROMPTS) + r")_seed(?P<seed>\d+)$")
 
@@ -150,7 +153,7 @@ def table1(df, models, out):
     # PNG preview
     show = t.rename(columns={"Mean |SMD|": "Age |SMD|", "Mean sex TVD": "Sex TVD",
                              "Mean race TVD": "Race TVD", "95% Wilson CI": "Wilson CI",
-                             "Beats LOO on race": "Beats LOO\n(race)"}).copy()
+                             "Beats LOO on race": "Beats LOO (race)"}).copy()
     show["Group"] = show.Group.where(show.Group != show.Group.shift(), "")
     for c in ["Age |SMD|", "Sex TVD", "Race TVD"]:
         show[c] = show[c].map("{:.2f}".format)
@@ -160,13 +163,14 @@ def table1(df, models, out):
     tb.auto_set_font_size(False); tb.set_fontsize(7.5); tb.scale(1, 1.35)
     tb.auto_set_column_width(list(range(len(show.columns))))
     for (r, c), cell in tb.get_celld().items():
-        cell.set_edgecolor("#DDDDDD")
+        cell.set_edgecolor(NAVY)
+        cell.get_text().set_color(NAVY)
         if r == 0:
-            cell.set_facecolor("#14213D"); cell.get_text().set_color("white")
+            cell.set_facecolor(DARK_BLUE); cell.get_text().set_color("white")
         if r > 0 and c <= 1:
             cell.get_text().set_ha("left"); cell._loc = "left"
         if r > 0 and show.Cohort.iloc[r - 1] == "Blind":
-            cell.set_facecolor("#FBE4D0")
+            cell.set_facecolor(LIGHT_BLUE)
     ax.set_title(f"Table 1. Main results. Pass = |SMD|, sex TVD and race TVD all < {THRESH}; "
                  f"claim needs {CLAIM}/20.\n"
                  f"Errors averaged over 20 trials and 3 seeds; pass counts are the mean over seeds (range). * exploratory",
@@ -174,48 +178,6 @@ def table1(df, models, out):
     fig.savefig(os.path.join(out, "table1_main_results.png"), dpi=250)
     plt.close(fig)
     return t
-
-
-# ---------------- Figure 1 ----------------
-def fig1(df, models, out, seeds):
-    oracle = df[df.method == "oracle"].set_index("nct_id")
-    loo = df[df.method == "loo"].set_index("nct_id")
-    blind = {m: per_trial(df, m, "blind", seeds) for m in models}
-    order = blind[models[-1]].race_tvd01.sort_values().index           # sort by last model's race TVD
-    y = np.arange(len(order))
-    panels = [("abs_smd", "Age |SMD|"), ("sex_tvd01", "Sex TVD"), ("race_tvd01", "Race TVD")]
-
-    caps = {"abs_smd": 2.0}                   # one infant trial's LOO error would stretch the axis
-    fig, axes = plt.subplots(1, 3, figsize=(7.2, 4.4), sharey=True)
-    for ax, (col, title) in zip(axes, panels):
-        series = [("oracle", oracle[col]), ("loo", loo[col])] + [(m, blind[m][col]) for m in models]
-        cap = caps.get(col)
-        for key, s in series:
-            st = STYLE[key]
-            v = s.loc[order].to_numpy()
-            shown = np.minimum(v, cap) if cap else v
-            ax.scatter(shown, y, color=st["color"], marker=st["marker"], s=18, zorder=3,
-                       label=st["label"] + (" (blind)" if key in models else ""))
-            if cap:
-                for yy, val in zip(y[v > cap], v[v > cap]):
-                    ax.annotate(f"{val:.1f} \u2192", (cap, yy), xytext=(-4, 5), textcoords="offset points",
-                                fontsize=6, color=st["color"], ha="right")
-        if cap:
-            ax.set_xlim(0, cap * 1.05)
-        ax.axvline(THRESH, ls="--", color="#B22222", lw=0.9, zorder=2)
-        ax.set_xlim(left=0)
-        ax.set_title(title, fontsize=9)
-        ax.grid(axis="y", color="#EEEEEE", zorder=0)
-    axes[0].set_yticks(y)
-    axes[0].set_yticklabels(order, fontsize=6.5)
-    axes[0].invert_yaxis()
-    handles, labels = axes[0].get_legend_handles_labels()
-    handles.append(Line2D([], [], ls="--", color="#B22222", lw=0.9)); labels.append(f"Pass threshold ({THRESH})")
-    fig.legend(handles, labels, loc="lower center", ncol=5, frameon=False, fontsize=7)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
-    for ext in ("png", "pdf"):
-        fig.savefig(os.path.join(out, f"fig1_per_trial_error.{ext}"), dpi=250)
-    plt.close(fig)
 
 
 # ---------------- Figure 2 (box + points) ----------------
@@ -232,15 +194,19 @@ def fig2(df, models, out, seeds, metric="race_tvd01", ylabel="Race TVD"):
     fig, ax = plt.subplots(figsize=(4.6, 3.0))
     for i, (lab, key, s, filled) in enumerate(groups):
         st = STYLE[key]
-        ax.boxplot([s.values], positions=[i], widths=0.5, showfliers=False,
-                   medianprops=dict(color="#14213D", lw=1.2), boxprops=dict(color="#999999"),
-                   whiskerprops=dict(color="#999999"), capprops=dict(color="#999999"))
-        ax.scatter(i + rng.uniform(-0.15, 0.15, len(s)), s.values, marker=st["marker"], s=14, zorder=3,
-                   facecolor=st["color"] if filled else "white", edgecolor=st["color"], lw=0.9)
-    ax.axhline(THRESH, ls="--", color="#B22222", lw=0.9)
-    ax.text(len(groups) - 0.5, THRESH, f"pass < {THRESH}", color="#B22222", fontsize=7, va="bottom", ha="right")
+        ax.boxplot([s.values], positions=[i], widths=0.5, showfliers=False, patch_artist=True,
+                   boxprops=dict(facecolor="white", edgecolor=NAVY, lw=0.8),
+                   medianprops=dict(color=NAVY, lw=1.6),
+                   whiskerprops=dict(color=NAVY, lw=0.8), capprops=dict(color=NAVY, lw=0.8), zorder=2)
+        ax.scatter(i + rng.uniform(-0.15, 0.15, len(s)), s.values, marker=st["marker"], s=15, zorder=3,
+                   facecolor=st["color"] if filled else "white", edgecolor=NAVY if filled else st["color"],
+                   lw=0.3 if filled else 0.9)
+    ax.axhline(THRESH, ls="--", color=NAVY, lw=0.9, zorder=1)
+    ax.text(len(groups) - 0.35, THRESH, f"pass\n< {THRESH}", fontsize=7,
+            ha="left", va="center", color=NAVY, clip_on=False)
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels([g[0] for g in groups], fontsize=7)
+    ax.set_xlim(-0.6, len(groups) - 0.4)
     ax.set_ylabel(ylabel)
     ax.set_ylim(bottom=0)
     fig.tight_layout()
@@ -305,7 +271,6 @@ def main():
     real = real_shares(a.trials, ids)
 
     t = table1(df, models, a.out)
-    fig1(df, models, a.out, a.seeds)
     fig2(df, models, a.out, a.seeds)
     fig3(df, models, real, a.out, a.seeds)
     print(t.to_string(index=False, float_format="%.3f"))
