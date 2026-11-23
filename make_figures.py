@@ -4,7 +4,7 @@ DSC 261: figures and Table 1 for the final paper.
 Reads the per-trial scores written by score_cohort.py and draws:
     table1_main_results   .csv, .tex (for Overleaf) and .png
     fig2_race_tvd_box     race TVD by cohort type: box plus one point per trial
-    fig3_race_composition real vs. synthetic race shares, per trial
+    fig3_race_composition real vs. Llama blind race shares, per trial (paired bars, Llama striped)
 
 Usage (from the repo root, after `git pull`):
     pip install pandas matplotlib
@@ -52,7 +52,7 @@ STYLE = {
     "claude-sonnet-5-5": dict(color=NAVY, marker="^", label="Claude Sonnet 5.5"),
 }
 plt.rcParams.update({"font.size": 8, "axes.spines.top": False, "axes.spines.right": False,
-                     "font.family": "DejaVu Sans", "savefig.bbox": "tight",
+                     "font.family": "DejaVu Sans", "savefig.bbox": "tight", "hatch.linewidth": 0.6,
                      "text.color": NAVY, "axes.labelcolor": NAVY, "xtick.color": NAVY,
                      "ytick.color": NAVY, "axes.edgecolor": NAVY})
 
@@ -216,38 +216,30 @@ def fig2(df, models, out, seeds, metric="race_tvd01", ylabel="Race TVD"):
 
 
 # ---------------- Figure 3 (race composition) ----------------
-def fig3(df, models, real, out, seeds):
-    bars = [("Real", real, None)]
-    for m in models:
-        err = per_trial(df, m, "blind", seeds)[[f"err_{r}" for r in RACES]]
-        syn = (real + err.set_axis(RACES, axis=1).loc[real.index]).clip(lower=0)
-        bars.append((MODEL_NAMES.get(m, m).split()[0], syn, m))
-    hatches = [None, "////", "...."]
+def fig3(df, models, real, out, seeds, model="llama3.1_8b"):
+    """Real (left, solid) vs. Llama blind (right, striped) race shares, one pair per trial."""
+    err = per_trial(df, model, "blind", seeds)[[f"err_{r}" for r in RACES]]
+    syn = (real + err.set_axis(RACES, axis=1).loc[real.index]).clip(lower=0)
+    syn = syn.div(syn.sum(axis=1), axis=0) * 100                         # seed averaging can leave tiny gaps
     order = real.white.sort_values(ascending=False).index
-    k = len(bars)
-    width = 0.8 / k
-    x = np.arange(len(order))
-
-    fig, ax = plt.subplots(figsize=(7.2, 3.2))
-    for b, (lab, data, _) in enumerate(bars):
+    x = np.arange(len(order)) * 1.25
+    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+    for data, offset, hatch, edge in [(real, -0.24, None, NAVY), (syn, 0.24, "////", "white")]:
         d = data.loc[order]
         bottom = np.zeros(len(order))
-        pos = x - 0.4 + width * (b + 0.5)
-        for r, rl, col in zip(RACES, RACE_LABELS, RACE_COLORS):
-            ax.bar(pos, d[r].values, width * 0.92, bottom=bottom, color=col, edgecolor="white",
-                   lw=0.3, hatch=hatches[b % len(hatches)])
+        for r, col in zip(RACES, RACE_COLORS):
+            ax.bar(x + offset, d[r].values, 0.44, bottom=bottom, color=col, edgecolor=edge, lw=0.35, hatch=hatch)
             bottom += d[r].values
     ax.set_xticks(x)
     ax.set_xticklabels(order, rotation=60, ha="right", fontsize=6.5)
     ax.set_ylabel("% of participants")
     ax.set_ylim(0, 100)
-    race_h = [Patch(facecolor=c, label=l) for c, l in zip(RACE_COLORS, RACE_LABELS)]
-    bar_h = [Patch(facecolor="white", edgecolor="#555555", hatch=hatches[b % len(hatches)],
-                   label=("Bar %d: %s" % (b + 1, lab)) + (" blind" if b else ""))
-             for b, (lab, _, _) in enumerate(bars)]
-    ax.legend(handles=race_h + bar_h, ncol=len(race_h) + len(bar_h), fontsize=6.5, frameon=False,
-              loc="upper center", bbox_to_anchor=(0.5, 1.13))
-    fig.tight_layout()
+    ax.set_xlim(x[0] - 0.7, x[-1] + 0.7)
+    race_h = [Patch(facecolor=c, edgecolor=NAVY, lw=0.35, label=l) for c, l in zip(RACE_COLORS, RACE_LABELS)]
+    bar_h = [Patch(facecolor="white", edgecolor=NAVY, label="Left: real"),
+             Patch(facecolor="white", edgecolor=NAVY, hatch="////", label="Right: Llama")]
+    ax.legend(handles=race_h + bar_h, ncol=7, frameon=False, fontsize=7,
+              loc="upper center", bbox_to_anchor=(0.5, 1.12))
     for ext in ("png", "pdf"):
         fig.savefig(os.path.join(out, f"fig3_race_composition.{ext}"), dpi=250)
     plt.close(fig)
