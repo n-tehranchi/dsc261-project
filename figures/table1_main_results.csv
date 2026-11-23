@@ -1,0 +1,15 @@
+Group,Cohort,Mean |SMD|,Mean sex TVD,Mean race TVD,Pass (of 20),95% Wilson CI,Beats LOO on race
+Reference,Oracle floor,0.047,0.021,0.023,18.1 (expected),,
+Reference,Leave-one-out,0.922,0.146,0.308,0,0-16%,
+Llama 3.1 8B,Blind,0.580,0.102,0.545,0.0 (0-0),0-6%,0/20
+Llama 3.1 8B,Conditioned,0.233,0.079,0.198,2,3-30%,11/20
+Llama 3.1 8B,Reworded,0.628,0.106,0.541,0.0 (0-0),0-6%,0/20
+Llama 3.1 8B,Blind + countries *,0.627,0.107,0.523,0,0-16%,1/20
+Llama 3.1 8B,"Blind, summary numbers *",0.388,0.162,0.300,0.0 (0-0),0-6%,10/20
+Llama 3.1 8B,NCT ID only *,0.948,0.181,0.354,0.0 (0-0),0-6%,10/20
+Claude Sonnet 5.5,Blind,0.208,0.064,0.146,1.3 (1-2),3-16%,17/20
+Claude Sonnet 5.5,Conditioned,0.040,0.022,0.023,20,84-100%,20/20
+Claude Sonnet 5.5,Reworded,0.193,0.059,0.145,1.3 (1-2),3-16%,16/20
+Claude Sonnet 5.5,Blind + countries *,0.163,0.054,0.096,4,8-42%,18/20
+Claude Sonnet 5.5,"Blind, summary numbers *",0.178,0.041,0.124,5.0 (4-6),16-37%,17/20
+Claude Sonnet 5.5,NCT ID only *,0.915,0.145,0.310,1.0 (1-1),2-14%,11/20
