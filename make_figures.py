@@ -2,6 +2,7 @@
 DSC 261: figures and Table 1 for the final paper.
 
 Reads the per-trial scores written by score_cohort.py and draws:
+    fig1_sample_demographics real age, % female and race of the 20 sampled trials (Fig 3 order)
     table1_main_results   .csv, .tex (for Overleaf) and .png
     fig2_race_tvd_box     race TVD by cohort type: box plus one point per trial
     fig3_race_composition real vs. Llama blind race shares, per trial (paired bars, Llama striped)
@@ -169,8 +170,6 @@ def table1(df, models, out):
             cell.set_facecolor(DARK_BLUE); cell.get_text().set_color("white")
         if r > 0 and c <= 1:
             cell.get_text().set_ha("left"); cell._loc = "left"
-        if r > 0 and show.Cohort.iloc[r - 1] == "Blind":
-            cell.set_facecolor(LIGHT_BLUE)
     ax.set_title(f"Table 1. Main results. Pass = |SMD|, sex TVD and race TVD all < {THRESH}; "
                  f"claim needs {CLAIM}/20.\n"
                  f"Errors averaged over 20 trials and 3 seeds; pass counts are the mean over seeds (range). * exploratory",
@@ -178,6 +177,64 @@ def table1(df, models, out):
     fig.savefig(os.path.join(out, "table1_main_results.png"), dpi=250)
     plt.close(fig)
     return t
+
+
+# ---------------- Figure 1 (sample demographics) ----------------
+def fig1(trials_csv, real, out):
+    """Real demographics of the 20 sampled trials: age, % female and race, same order as Fig 3."""
+    q = pd.read_csv(trials_csv).set_index("nct_id").loc[real.index]
+    order = real.white.sort_values(ascending=False).index
+    q, d = q.loc[order], real.loc[order]
+    x = np.arange(len(order)) * 1.25
+    fig, (ax_age, ax_sex, ax_race) = plt.subplots(
+        3, 1, figsize=(7.2, 5.0), sharex=True, gridspec_kw=dict(height_ratios=[1.1, 0.8, 2.4], hspace=0.12))
+
+    # Age: mean +/- SD per trial, line at the mean over trials
+    ax_age.errorbar(x, q.age_mean, yerr=q.age_sd, fmt="o", ms=4, color=DARK_BLUE,
+                    mec=NAVY, mew=0.4, ecolor=LIGHT_BLUE, elinewidth=2.2, capsize=0)
+    ax_age.axhline(q.age_mean.mean(), ls="--", color=NAVY, lw=0.8, zorder=0)
+    ax_age.text(x[-1] + 0.75, q.age_mean.mean(), f"mean\n{q.age_mean.mean():.0f}", fontsize=6.5,
+                va="center", ha="left", clip_on=False)
+    ax_age.set_ylabel("Age (years)\nmean ± SD")
+    ax_age.set_ylim(-8, 90)
+    kid = q.age_mean.idxmin()
+    if q.age_mean[kid] < 18:
+        i = list(order).index(kid)
+        ax_age.annotate("pediatric", (x[i], q.age_mean[kid]), xytext=(6, 0), textcoords="offset points",
+                        fontsize=6.5, va="center")
+
+    # Sex: % female as lollipops from parity
+    ax_sex.vlines(x, 50, q.pct_female, color=CORAL, lw=1.4)
+    ax_sex.scatter(x, q.pct_female, s=18, color=CORAL, edgecolor=NAVY, lw=0.4, zorder=3)
+    ax_sex.axhline(50, color=NAVY, lw=0.8)
+    ax_sex.text(x[-1] + 0.75, 50, "parity", fontsize=6.5, va="center", ha="left", clip_on=False)
+    ax_sex.set_ylabel("% female")
+    ax_sex.set_ylim(-8, 108)
+    ax_sex.set_yticks([0, 50, 100])
+
+    # Race: stacked shares (% of all participants, Unknown kept), N on top
+    bottom = np.zeros(len(order))
+    for r, col in zip(RACES, RACE_COLORS):
+        ax_race.bar(x, d[r].values, 0.8, bottom=bottom, color=col, edgecolor=NAVY, lw=0.35)
+        bottom += d[r].values
+    for xi, n in zip(x, q.n_baseline):
+        ax_race.text(xi, 101.5, f"{int(n)}", fontsize=5.5, ha="center", va="bottom")
+    ax_race.text(x[0] - 0.75, 101.5, "N", fontsize=5.5, ha="right", va="bottom", style="italic")
+    ax_race.set_ylabel("% of participants")
+    ax_race.set_ylim(0, 100)
+    ax_race.set_xticks(x)
+    ax_race.set_xticklabels(order, rotation=60, ha="right", fontsize=6.5)
+    ax_race.set_xlim(x[0] - 0.7, x[-1] + 0.7)
+    race_h = [Patch(facecolor=c, edgecolor=NAVY, lw=0.35, label=l) for c, l in zip(RACE_COLORS, RACE_LABELS)]
+    ax_age.legend(handles=race_h, ncol=5, frameon=False, fontsize=7,
+                  loc="lower center", bbox_to_anchor=(0.5, 1.02))
+    for ax in (ax_age, ax_sex):
+        ax.tick_params(axis="x", length=0)
+        ax.spines["bottom"].set_visible(False)
+    fig.align_ylabels()
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(out, f"fig1_sample_demographics.{ext}"), dpi=250)
+    plt.close(fig)
 
 
 # ---------------- Figure 2 (box + points) ----------------
@@ -241,7 +298,7 @@ def fig3(df, models, real, out, seeds, model="llama3.1_8b"):
     ax.legend(handles=race_h + bar_h, ncol=7, frameon=False, fontsize=7,
               loc="upper center", bbox_to_anchor=(0.5, 1.12))
     for ext in ("png", "pdf"):
-        fig.savefig(os.path.join(out, f"fig3_race_composition.{ext}"), dpi=250)
+        fig.savefig(os.path.join(out, f"fig3_race_composition.{ext}"), dpi=250, transparent=True)
     plt.close(fig)
 
 
@@ -263,6 +320,7 @@ def main():
     real = real_shares(a.trials, ids)
 
     t = table1(df, models, a.out)
+    fig1(a.trials, real, a.out)
     fig2(df, models, a.out, a.seeds)
     fig3(df, models, real, a.out, a.seeds)
     print(t.to_string(index=False, float_format="%.3f"))
