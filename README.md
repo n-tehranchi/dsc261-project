@@ -1,109 +1,79 @@
 # DSC 261: Do LLM-generated trial cohorts match real ones?
 
-We give an open-weight LLM the public description of a Phase 3 cancer trial
-(title, condition, drugs, eligibility criteria, N) and ask it to predict who
-enrolled. We then compare its predictions to the trial's real baseline table
-on ClinicalTrials.gov.
+We give an LLM the public registry description of a Phase 3 cancer trial
+(title, condition, drugs, eligibility criteria, N) and ask it to generate the
+patients who enrolled (age, sex, race). We then compare the generated cohort to
+the trial's real baseline table on ClinicalTrials.gov.
+
+Two models were run on the same 20 trials: **llama3.1:8b** (open weights, local
+via Ollama) and **Claude Sonnet 5.5** (Anthropic API, in `claude_api/`).
+
+**Headline:** on the primary *blind* prompt, neither model meets the proposal's
+trust claim (|age SMD|, sex TVD and race TVD all < 0.10 in at least 16 of 20
+trials). Full numbers are in [`results/SUMMARY.md`](results/SUMMARY.md) (Llama)
+and [`claude_api/results/SUMMARY.md`](claude_api/results/SUMMARY.md) (Claude);
+paper figures are in [`figures/`](figures/).
+
+## Where to look
+
+| Path | What it is |
+|---|---|
+| `results/SUMMARY.md` | Readable table of every scored Llama run. **Start here.** |
+| `claude_api/results/SUMMARY.md` | Same table for the Claude runs |
+| `figures/` | Table 1 and Figures 1–3 for the paper (`make_figures.py`) |
+| `exploratory_plan.md` | Seed reruns and exploratory prompts, written before running them |
+
+## Code
 
 | File | What it does |
 |---|---|
-| `pull_trials.py` | Pulls qualifying trials from ClinicalTrials.gov, samples 20 (seed 261) |
-| `pilot.py` | Asks the LLM about each sampled trial and scores it against the real data |
-| `cohort.py` | Generates a patient-level cohort per sampled trial (blind, conditioned, reworded, plus exploratory blind_locations and blind_marginals) |
-| `score_cohort.py` | Scores generated cohorts against the real baselines, leave-one-out and an oracle floor |
-| `make_summary.py` | Writes `results/SUMMARY.md`, a readable table of every scored run (rerun after `score_cohort.py`) |
+| `pull_trials.py` | Pulls qualifying trials from ClinicalTrials.gov, prints the attrition funnel (`funnel.csv`), samples 20 with seed 261 (`sample_20_nct_ids.txt`) |
 | `pull_locations.py` | Fetches each sampled trial's site countries into `trial_locations.csv` |
-| `exploratory_plan.md` | Seed reruns and exploratory prompts, written before running them |
-| `claude_api/` | Copy of the whole project whose `cohort.py` runs on Claude (Sonnet 5.5) via the Anthropic API |
-| `results/` | Raw model responses, per-run predictions, and summary tables. **Start with `results/SUMMARY.md`** |
+| `cohort.py` | Generates a patient-level cohort per trial with Ollama. Main prompts: `blind`, `conditioned`, `reworded`. Exploratory: `blind_locations`, `blind_marginals`, `id_only` |
+| `score_cohort.py` | Scores cohorts against the real baselines, alongside a leave-one-out baseline and an oracle noise floor |
+| `recall_check.py` | Drug-recall check for the `id_only` memorization runs |
+| `make_summary.py` | Writes `results/SUMMARY.md` from the scores |
+| `make_figures.py` | Writes Table 1 and the figures from both models' `scores_trials.csv` |
+| `pilot.py` | Early pilot: asks for aggregate percentages instead of patients (superseded by `cohort.py`) |
+| `claude_api/` | Copy of the project whose `cohort.py` calls Claude instead of Ollama. See its README |
 
-## Running it (teammates)
+Data files at the root (`qualifying_trials.csv`, `real_baselines.csv`,
+`sample_20_nct_ids.txt`, `trial_locations.csv`, `funnel.csv`) are the outputs of
+the pull scripts, committed so every result can be rescored without re-pulling.
 
-All runs happen on the Legion laptop's GPU. You don't need to install anything.
+### Results layout
 
-1. Go to the **Actions** tab, pick **Run on Legion**, click **Run workflow**.
-2. Choose the options:
-   - **task**: `pull_trials` (refresh the trial sample; rarely needed) or `pilot`
-   - **model**: `llama3.1:8b` or `qwen2.5:7b`
-   - **mode**: `aggregate` (fast) or `individual` (generates every patient; slow)
-   - **seeds**: repeats per trial, e.g. `5`
-   - **limit**: leave blank for all 20 trials, or e.g. `2` for a quick test
-3. Wait. A full aggregate run takes roughly 10–30 minutes. Runs queue if
-   someone else's is going.
-4. The headline numbers appear on the run's summary page. All output files are
-   committed into `results/`, so `git pull` (or browse `results/` on GitHub).
+Each `results/run_*/` folder holds one generation run: `patients_*.csv`
+(generated cohort), `raw_*.jsonl` (every model response, including retries) and
+`run_info_*.json` (settings, model digest, parse rate). Folders named by
+timestamp were run locally; `run_<N>` folders came from the GitHub Actions
+workflow (`.github/workflows/pilot.yml`), numbered by run. Where a
+configuration was run twice, the extra run is listed under *Replicates* in
+`SUMMARY.md` and isn't part of the main table.
 
-If the run fails at "Check Ollama is running", the Legion is asleep or off.
-Message Natalie.
-
-### Reading the summary table
-
-Errors are **LLM minus real**, in percentage points (age in years).
-
-- `llm_mean_signed`: direction of bias (e.g. +15 on `err_white` = over-predicts White enrollment by 15 points)
-- `llm_mean_abs` vs `baseline_mean_abs`: does the LLM beat just guessing the average of all other trials?
-- `llm_seed_sd`: how much answers change between repeats
-- `..._pre_cutoff` vs `..._post_cutoff`: better accuracy on older trials hints at memorization
-
-### Notes
-
-- Re-running the same model and mode **adds to** the existing raw log rather
-  than starting over (e.g. raising seeds from 5 to 10 only runs the new seeds).
-  To start fresh, delete that model's files in `results/` and push.
-- Race is compared as shares of participants with **known** race.
-- `MODEL_CUTOFF` in `pull_trials.py` should be the earlier of the two models'
-  training cutoffs.
-
-## Running locally (optional)
-
-With [Ollama](https://ollama.com) installed and a model pulled:
+## Reproducing
 
 ```bash
 pip install -r requirements.txt
-python pilot.py --model llama3.1:8b --seeds 1 --limit 2
+
+# Rescore and redraw from the committed outputs (no model needed).
+# The main table leaves out the replicate folders run_14 to run_17.
+python score_cohort.py --run results/run_2026* results/run_{7,8,9,10,18,19,20}
+python make_summary.py
+python make_figures.py
+
+# Generate new cohorts (needs Ollama with the model pulled; set OLLAMA_URL if it's remote)
+python cohort.py --dry-run                         # print prompts, no model calls
+python cohort.py --model llama3.1:8b --prompt blind --seed 1
 ```
 
-Set `OLLAMA_URL` to use an Ollama on another machine.
+For the Claude runs, see [`claude_api/README.md`](claude_api/README.md).
 
----
+## Notes
 
-## Legion setup (Natalie, one time)
-
-Windows Smart App Control blocks pandas, so Python runs inside WSL (Linux),
-while Ollama stays on Windows where it has the GPU.
-
-**1. Windows side**
-- Ollama installed, models pulled, NVIDIA driver up to date.
-- Power: plugged in, sleep = Never, lid close = Do nothing, stay signed in.
-- Create `C:\Users\ntehranchi\.wslconfig` so WSL reaches Ollama at `localhost`:
-  ```
-  [wsl2]
-  networkingMode=mirrored
-  ```
-
-**2. Install WSL** (admin PowerShell, then restart):
-```powershell
-wsl --install -d Ubuntu
-```
-Open Ubuntu, create a user, then:
-```bash
-sudo apt update && sudo apt install -y python3-venv git curl
-curl -sf http://localhost:11434/api/tags   # should print JSON
-```
-
-**3. Install the runner.** In the repo on GitHub: Settings → Actions → Runners →
-New self-hosted runner → **Linux**. Run its download and `config.sh` commands in
-Ubuntu. When asked for labels, enter `legion`. Then install it as a service:
-```bash
-sudo ./svc.sh install
-sudo ./svc.sh start
-```
-
-**4. Keep WSL alive.** WSL shuts down when no window is open, which stops the
-runner. In Task Scheduler, create a task that runs **At log on** with
-program `wsl.exe` and arguments `-d Ubuntu --exec sleep infinity`, and check
-"Run whether user is logged on or not" off / "Hidden" on.
-
-**5. Give teammates access.** Settings → Collaborators, with **Write** access
-(needed to run workflows). Keep the repo **private**: the runner executes
-whatever code is in the repo on this laptop.
+- Errors are **generated minus real**, in percentage points (age in years).
+- Race is compared as shares of *all* participants, with Unknown kept as its own
+  category (not dropped and rescaled).
+- `cohort.py` gives batch *i* the seed `seed + i`, so different seeds overlap in
+  batch seeds and seed-to-seed variation is underestimated. See
+  `exploratory_plan.md`.
